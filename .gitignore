@@ -1,0 +1,18 @@
+# Dependencias y compilados
+node_modules/
+dist/
+build/
+coverage/
+
+# Variables de entorno: NUNCA se suben. Solo .env.example.
+.env
+.env.*
+!.env.example
+
+# Vercel / editores / sistema
+.vercel/
+.vscode/
+.idea/
+*.log
+.DS_Store
+Thumbs.db

@@ -1,0 +1,114 @@
+// Esquema del cotizador. Ver docs/DISENO.md §3.
+// Convenciones: modelos en español singular; tablas y columnas en snake_case
+// (la automatización en Python lee estas tablas). Dinero en centavos (Int).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum EstadoCotizacion {
+  BORRADOR
+  ENVIADA
+  ACEPTADA
+  RECHAZADA
+
+  @@map("estado_cotizacion")
+}
+
+model Cliente {
+  id            Int      @id @default(autoincrement())
+  nombre        String   @db.VarChar(120)
+  contacto      String?  @db.VarChar(120)
+  telefono      String?  @db.VarChar(20)
+  email         String?  @db.VarChar(120)
+  rfc           String?  @db.VarChar(13)
+  direccion     String?  @db.VarChar(250)
+  notas         String?
+  creadoEn      DateTime @default(now()) @map("creado_en") @db.Timestamptz
+  actualizadoEn DateTime @updatedAt @map("actualizado_en") @db.Timestamptz
+
+  cotizaciones Cotizacion[]
+  equipos      Equipo[]
+
+  @@map("clientes")
+}
+
+model Servicio {
+  id             Int      @id @default(autoincrement())
+  nombre         String   @db.VarChar(120)
+  descripcion    String?  @db.VarChar(300)
+  unidad         String   @db.VarChar(20)
+  precioUnitario Int      @map("precio_unitario") // centavos, sin IVA
+  activo         Boolean  @default(true)
+  creadoEn       DateTime @default(now()) @map("creado_en") @db.Timestamptz
+  actualizadoEn  DateTime @updatedAt @map("actualizado_en") @db.Timestamptz
+
+  partidas Partida[]
+
+  @@map("servicios")
+}
+
+model Cotizacion {
+  id            Int              @id @default(autoincrement())
+  folio         String?          @unique @db.VarChar(20) // se asigna en la misma transacción que crea la fila
+  clienteId     Int              @map("cliente_id")
+  estado        EstadoCotizacion @default(BORRADOR)
+  fecha         DateTime         @db.Date
+  vigenciaDias  Int              @default(15) @map("vigencia_dias")
+  descuentoPct  Int              @default(0) @map("descuento_pct")
+  subtotal      Int // centavos
+  descuento     Int // centavos
+  iva           Int // centavos
+  total         Int // centavos
+  notas         String?
+  creadoEn      DateTime         @default(now()) @map("creado_en") @db.Timestamptz
+  actualizadoEn DateTime         @updatedAt @map("actualizado_en") @db.Timestamptz
+
+  cliente  Cliente   @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+  partidas Partida[]
+
+  @@index([estado])
+  @@index([clienteId])
+  @@index([fecha])
+  @@map("cotizaciones")
+}
+
+model Partida {
+  id             Int     @id @default(autoincrement())
+  cotizacionId   Int     @map("cotizacion_id")
+  servicioId     Int?    @map("servicio_id")
+  orden          Int
+  descripcion    String  @db.VarChar(300)
+  unidad         String  @db.VarChar(20)
+  cantidad       Decimal @db.Decimal(6, 2)
+  precioUnitario Int     @map("precio_unitario") // centavos
+  importe        Int // centavos
+
+  cotizacion Cotizacion @relation(fields: [cotizacionId], references: [id], onDelete: Cascade)
+  servicio   Servicio?  @relation(fields: [servicioId], references: [id], onDelete: SetNull)
+
+  @@index([cotizacionId])
+  @@map("partidas")
+}
+
+// Sin pantallas en el MVP. La usará la automatización de recordatorios (Python).
+// Próximo servicio = fecha_ultimo_servicio + intervalo_meses (se calcula, no se guarda).
+model Equipo {
+  id                  Int      @id @default(autoincrement())
+  clienteId           Int      @map("cliente_id")
+  nombre              String   @db.VarChar(120)
+  fechaUltimoServicio DateTime @map("fecha_ultimo_servicio") @db.Date
+  intervaloMeses      Int      @map("intervalo_meses")
+  creadoEn            DateTime @default(now()) @map("creado_en") @db.Timestamptz
+  actualizadoEn       DateTime @updatedAt @map("actualizado_en") @db.Timestamptz
+
+  cliente Cliente @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+
+  @@index([clienteId])
+  @@map("equipos")
+}
