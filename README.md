@@ -4,7 +4,7 @@ Sistema web, pensado primero para celular, con el que un negocio de servicios (e
 
 > **Demo de portafolio con datos 100 % ficticios.** Negocios, personas, teléfonos (`55 0000 ….`), correos (`*.example.com`) y precios son inventados.
 
-**Demo en línea:** https://joshua-rodriguez-dev.github.io/Cotizaciones/ (la API en Render está pendiente; hasta entonces no se puede iniciar sesión) · las credenciales de acceso se comparten en la página del portafolio.
+**Demo en línea:** https://joshua-rodriguez-dev.github.io/Cotizaciones/ · las credenciales de acceso se comparten en la página del portafolio. La API corre en el plan gratuito de Render: si nadie la usó en los últimos 15 minutos, la primera carga puede tardar hasta un minuto.
 
 ## Qué hace
 

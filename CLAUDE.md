@@ -3,7 +3,7 @@
 Sistema web de cotizaciones para negocios de servicios (ej. mantenimiento electromecánico). **Demo pública con datos ficticios.**
 
 - El diseño completo está en [docs/DISENO.md](docs/DISENO.md): alcance, pantallas, modelo de datos, API, carpetas, plan por bloques, riesgos y decisiones. Léelo antes de implementar y actualízalo si algo cambia.
-- **Estado actual:** diseño aprobado con las recomendaciones por defecto (D1–D10). Bloques 1–4 terminados y verificados en local (API, PDF y las 8 pantallas). Repo: https://github.com/Joshua-Rodriguez-Dev/Cotizaciones. Frontend en GitHub Pages. Pendiente: API en Render + BD en Neon y la variable `VITE_API_URL` y la prueba de humo en un celular real sobre producción. Ideas post-MVP en [docs/IDEAS-V2.md](docs/IDEAS-V2.md) (no implementar sin aprobación).
+- **Estado actual:** diseño aprobado con las recomendaciones por defecto (D1–D10). Bloques 1–4 terminados y verificados en local (API, PDF y las 8 pantallas). Repo: https://github.com/Joshua-Rodriguez-Dev/Cotizaciones. En producción: frontend en GitHub Pages, API en Render (https://cotizaciones-ym8q.onrender.com, región Virginia) y BD en Neon (us-east-1); `VITE_API_URL` ya configurada. Pendiente: la prueba de humo en un celular real y la prueba de humo en un celular real sobre producción. Ideas post-MVP en [docs/IDEAS-V2.md](docs/IDEAS-V2.md) (no implementar sin aprobación).
 
 ## Stack
 
