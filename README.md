@@ -4,7 +4,7 @@ Sistema web, pensado primero para celular, con el que un negocio de servicios (e
 
 > **Demo de portafolio con datos 100 % ficticios.** Negocios, personas, teléfonos (`55 0000 ….`), correos (`*.example.com`) y precios son inventados.
 
-**Demo en línea:** _pendiente de despliegue_ · las credenciales de acceso se comparten en la página del portafolio.
+**Demo en línea:** https://joshua-rodriguez-dev.github.io/Cotizaciones/ (la API en Render está pendiente; hasta entonces no se puede iniciar sesión) · las credenciales de acceso se comparten en la página del portafolio.
 
 ## Qué hace
 
@@ -19,7 +19,7 @@ Sistema web, pensado primero para celular, con el que un negocio de servicios (e
 
 | Parte | Tecnología | Despliegue |
 |---|---|---|
-| Frontend (`client/`) | React 19 + Vite, react-router, CSS propio | Vercel |
+| Frontend (`client/`) | React 19 + Vite, react-router, CSS propio | GitHub Pages (Action) |
 | Backend (`server/`) | Node.js + Express 5, Prisma 6 | Render |
 | Base de datos | PostgreSQL | Neon |
 | PDF | pdfkit (en el servidor, sin navegador) | |

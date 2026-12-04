@@ -1,7 +1,8 @@
 # Diseño: cotizador para negocios de servicios (MVP)
 
 > Proyecto de portafolio. Demo pública con **datos 100 % ficticios**.
-> Estado: **borrador de diseño, pendiente de aprobación.** Todavía no hay código de la app.
+> Estado: **aprobado e implementado (Bloques 1–4).**
+> Cambio posterior (4 dic 2026): el frontend se publica en **GitHub Pages** (Action `.github/workflows/pages.yml`, base `/Cotizaciones/`) en lugar de Vercel. Donde este documento dice "Vercel", aplica igual a Pages; `CORS_ORIGIN` debe incluir `https://joshua-rodriguez-dev.github.io`.
 > Fecha: 1 de diciembre de 2026 · Presupuesto: 4 bloques de 3 h (12 h) + 3 h de holgura semanal.
 
 ## 0. Resumen

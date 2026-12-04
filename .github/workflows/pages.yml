@@ -1,0 +1,62 @@
+# Publica el frontend (client/) en GitHub Pages en cada push a main que toque client/.
+# La URL del backend se toma de la variable del repo VITE_API_URL
+# (Settings → Secrets and variables → Actions → Variables). No es un secreto: va incrustada en el JS.
+name: Publicar frontend en GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths: ['client/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - run: npm ci
+
+      - name: Compilar
+        run: npm run build
+        env:
+          VITE_BASE: /${{ github.event.repository.name }}/
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+
+      # Pages no sabe de rutas de una SPA: 404.html = index.html hace que
+      # recargar en /Cotizaciones/clientes siga cargando la app.
+      - run: cp dist/index.html dist/404.html
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: client/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
+      - id: despliegue
+        uses: actions/deploy-pages@v5

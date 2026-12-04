@@ -3,11 +3,11 @@
 Sistema web de cotizaciones para negocios de servicios (ej. mantenimiento electromecánico). **Demo pública con datos ficticios.**
 
 - El diseño completo está en [docs/DISENO.md](docs/DISENO.md): alcance, pantallas, modelo de datos, API, carpetas, plan por bloques, riesgos y decisiones. Léelo antes de implementar y actualízalo si algo cambia.
-- **Estado actual:** diseño aprobado con las recomendaciones por defecto (D1–D10). Bloques 1–4 terminados y verificados en local (API, PDF y las 8 pantallas). Pendiente: desplegar en Render + Neon + Vercel (requiere repo en GitHub) y la prueba de humo en un celular real sobre producción. Ideas post-MVP en [docs/IDEAS-V2.md](docs/IDEAS-V2.md) (no implementar sin aprobación).
+- **Estado actual:** diseño aprobado con las recomendaciones por defecto (D1–D10). Bloques 1–4 terminados y verificados en local (API, PDF y las 8 pantallas). Repo: https://github.com/Joshua-Rodriguez-Dev/Cotizaciones. Frontend en GitHub Pages. Pendiente: API en Render + BD en Neon y la variable `VITE_API_URL` y la prueba de humo en un celular real sobre producción. Ideas post-MVP en [docs/IDEAS-V2.md](docs/IDEAS-V2.md) (no implementar sin aprobación).
 
 ## Stack
 
-- `client/`: React 19 + Vite 8, `react-router` 7.18 (fijado; no usar guías de la v8) y CSS propio (sin framework CSS). Se despliega en **Vercel** con la raíz en `client/`.
+- `client/`: React 19 + Vite 8, `react-router` 7.18 (fijado; no usar guías de la v8) y CSS propio (sin framework CSS). Se publica en **GitHub Pages** (https://joshua-rodriguez-dev.github.io/Cotizaciones/) con `.github/workflows/pages.yml`; Vercel queda como alternativa (`vercel.json`).
 - `server/`: Node.js (22 o superior; local 26) + Express 5, Prisma 6.19.3 fijado (D1; no mezclar con guías de Prisma 7) + PostgreSQL en **Neon**. PDF con `pdfkit`. Se despliega en **Render** con la raíz en `server/`.
 - Monorepo sin workspaces: cada carpeta tiene su propio `package.json`.
 - **No usar SQLite** (Render pierde el disco al reiniciar).
@@ -59,7 +59,9 @@ npm run build
 Producción:
 
 - Render: build `npm ci && npx prisma generate && npx prisma migrate deploy`, start `npm start`, health check `/api/salud`.
-- Vercel: preset Vite, raíz `client/`; `vercel.json` reescribe todas las rutas a `index.html`.
+- GitHub Pages: cada push a `main` que toque `client/` publica solo (Action `pages.yml`). Compila con `VITE_BASE=/Cotizaciones/` (base de Vite y `basename` del router) y copia `index.html` a `404.html` para que las rutas de la SPA recarguen bien. La URL de la API sale de la variable del repo `VITE_API_URL` (Settings → Secrets and variables → Actions → Variables); al cambiarla hay que volver a correr la Action.
+- `CORS_ORIGIN` en Render debe incluir `https://joshua-rodriguez-dev.github.io` (solo el origen, sin `/Cotizaciones`).
+- Vercel (alternativa): preset Vite, raíz `client/`; `vercel.json` reescribe todas las rutas a `index.html`.
 
 ## Variables de entorno (solo nombres; los valores van en `.env`)
 
