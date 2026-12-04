@@ -42,6 +42,27 @@ export function entero(errores, cuerpo, campo, { requerido = false, min, max, po
   return n;
 }
 
+// Número con hasta `decimales` decimales (ej. cantidades: 1.5 horas).
+export function decimal(errores, cuerpo, campo, { requerido = false, min, max, decimales = 2 } = {}) {
+  const valor = cuerpo[campo];
+  if (valor === undefined || valor === null || valor === '') {
+    if (requerido) errores[campo] = 'Es obligatorio.';
+    return null;
+  }
+  const n = Number(valor);
+  if (typeof valor === 'boolean' || !Number.isFinite(n)) {
+    errores[campo] = 'Debe ser un número.';
+    return null;
+  }
+  const factor = 10 ** decimales;
+  if (Math.abs(Math.round(n * factor) - n * factor) > 1e-6) {
+    errores[campo] = `Máximo ${decimales} decimales.`;
+  } else if (n < min || n > max) {
+    errores[campo] = `Debe estar entre ${min} y ${max}.`;
+  }
+  return n;
+}
+
 export function booleano(errores, cuerpo, campo, porDefecto) {
   const valor = cuerpo[campo];
   if (valor === undefined) return porDefecto;

@@ -6,6 +6,7 @@ import { manejarErrores, noEncontrado } from './middleware/errores.js';
 import { rutasAuth } from './routes/auth.js';
 import { rutasClientes } from './routes/clientes.js';
 import { rutasServicios } from './routes/servicios.js';
+import { rutasCotizaciones } from './routes/cotizaciones.js';
 
 export const app = express();
 
@@ -25,6 +26,7 @@ app.use('/api/auth', rutasAuth);
 app.use('/api', requiereSesion);
 app.use('/api/clientes', rutasClientes);
 app.use('/api/servicios', rutasServicios);
+app.use('/api/cotizaciones', rutasCotizaciones);
 
 app.use(noEncontrado);
 app.use(manejarErrores);

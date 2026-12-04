@@ -3,11 +3,11 @@
 Sistema web de cotizaciones para negocios de servicios (ej. mantenimiento electromecánico). **Demo pública con datos ficticios.**
 
 - El diseño completo está en [docs/DISENO.md](docs/DISENO.md): alcance, pantallas, modelo de datos, API, carpetas, plan por bloques, riesgos y decisiones. Léelo antes de implementar y actualízalo si algo cambia.
-- **Estado actual:** diseño aprobado con las recomendaciones por defecto (D1–D10). Bloque 1 (BD y API base) terminado y verificado contra Postgres local. Siguiente: Bloque 2 (cotizaciones, PDF y despliegue en Render).
+- **Estado actual:** diseño aprobado con las recomendaciones por defecto (D1–D10). Bloques 1–4 terminados y verificados en local (API, PDF y las 8 pantallas). Pendiente: desplegar en Render + Neon + Vercel (requiere repo en GitHub) y la prueba de humo en un celular real sobre producción. Ideas post-MVP en [docs/IDEAS-V2.md](docs/IDEAS-V2.md) (no implementar sin aprobación).
 
 ## Stack
 
-- `client/`: React + Vite, `react-router` y CSS propio (sin framework CSS). Se despliega en **Vercel** con la raíz en `client/`.
+- `client/`: React 19 + Vite 8, `react-router` 7.18 (fijado; no usar guías de la v8) y CSS propio (sin framework CSS). Se despliega en **Vercel** con la raíz en `client/`.
 - `server/`: Node.js (22 o superior; local 26) + Express 5, Prisma 6.19.3 fijado (D1; no mezclar con guías de Prisma 7) + PostgreSQL en **Neon**. PDF con `pdfkit`. Se despliega en **Render** con la raíz en `server/`.
 - Monorepo sin workspaces: cada carpeta tiene su propio `package.json`.
 - **No usar SQLite** (Render pierde el disco al reiniciar).
@@ -50,8 +50,9 @@ Cliente (`client/`):
 
 ```powershell
 npm install
-Copy-Item .env.example .env
-npm run dev                    # http://localhost:5173
+Copy-Item .env.example .env    # en local VITE_API_URL va vacía: Vite reenvía /api a :3000
+npm run dev                    # http://localhost:5173 (con el servidor corriendo)
+npm run dev:red                # igual, pero visible en tu red para probar desde el celular
 npm run build
 ```
 
@@ -63,7 +64,7 @@ Producción:
 ## Variables de entorno (solo nombres; los valores van en `.env`)
 
 - `server/`: `DATABASE_URL` (conexión directa de Neon con `sslmode=require&connect_timeout=15`), `JWT_SECRET`, `DEMO_USUARIO`, `DEMO_CONTRASENA`, `CORS_ORIGIN` (orígenes separados por coma) y `PORT` (opcional; Render lo asigna).
-- `client/`: `VITE_API_URL`. Se incrusta al compilar: si cambia, hay que volver a desplegar en Vercel.
+- `client/`: `VITE_API_URL` (vacía en local; URL de Render en Vercel). Se incrusta al compilar: si cambia, hay que volver a desplegar en Vercel.
 
 ## Al trabajar aquí
 
