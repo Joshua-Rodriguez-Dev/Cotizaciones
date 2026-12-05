@@ -76,7 +76,7 @@ export function Pila() {
           <Palabras texto="De la llamada a la cotización." clase="l-voltea" />
         </h2>
       </div>
-      <ol className="l-pila-lista" tabIndex={0} aria-label="Pantallas de la app">
+      <ol className="l-pila-lista">
         {FICHAS.map((f) => (
           <li key={f.imagen} className="l-ficha-hueco">
             <article className={`l-ficha l-ficha-${f.imagen}`}>

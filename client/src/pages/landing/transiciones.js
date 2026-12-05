@@ -6,7 +6,24 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 const limitar = (x) => Math.min(Math.max(x, 0), 1);
 
 export function iniciarTransiciones(raiz) {
+  const q = (sel) => raiz.querySelector(sel);
   const qa = (sel) => [...raiz.querySelectorAll(sel)];
+
+  // El motor se aleja en profundidad mientras la banda del catálogo le pasa por encima
+  gsap.to('.l-escenario-fijo', {
+    scale: 0.86,
+    opacity: 0.25,
+    transformOrigin: '50% 100%',
+    ease: 'none',
+    scrollTrigger: { trigger: '.l-escenario', start: 'bottom bottom', end: 'bottom 25%', scrub: true },
+  });
+
+  // Las cotas se van antes que el motor: a medio desvanecer solo estorban
+  gsap.to(['.l-cotas', '.l-cotas-movil'], {
+    autoAlpha: 0,
+    ease: 'none',
+    scrollTrigger: { trigger: '.l-escenario', start: 'bottom bottom', end: 'bottom 85%', scrub: true },
+  });
 
   // Las cintas entran desde lados opuestos
   qa('.l-cinta').forEach((cinta, i) => {
@@ -33,18 +50,32 @@ export function iniciarTransiciones(raiz) {
     );
   });
 
-  // Tarjetas: cada una se endereza al llegar y su teléfono gira
-  qa('.l-ficha').forEach((ficha) => {
-    gsap.fromTo(
-      ficha,
-      { rotateX: 16, y: 56, transformPerspective: 1200, transformOrigin: '50% 100%' },
-      { rotateX: 0, y: 0, ease: 'power1.out', scrollTrigger: { trigger: ficha.parentElement, start: 'top 98%', end: 'top 55%', scrub: true } },
-    );
-    gsap.fromTo(
-      ficha.querySelector('.l-ficha-equipo'),
-      { '--giro': '-46deg' },
-      { '--giro': '-12deg', ease: 'none', scrollTrigger: { trigger: ficha.parentElement, start: 'top bottom', end: 'bottom 55%', scrub: true } },
-    );
+  // Pila: cada tarjeta tapada se hunde hacia atrás; los teléfonos giran al llegar
+  const huecos = qa('.l-ficha-hueco');
+  const fichas = huecos.map((h) => h.firstElementChild);
+  const equipos = qa('.l-ficha-equipo');
+  const acomodar = () => {
+    const alto = window.innerHeight;
+    const arribas = huecos.map((h) => h.getBoundingClientRect().top);
+    fichas.forEach((ficha, i) => {
+      // cuánto la cubren las que vienen detrás (0..n)
+      let tapada = 0;
+      for (let j = i + 1; j < huecos.length; j++) tapada += limitar((alto - arribas[j]) / (alto - 130));
+      ficha.style.transform = `perspective(1200px) translateY(${(-tapada * 6).toFixed(1)}px) rotateX(${(-tapada * 3).toFixed(2)}deg) scale(${(1 - tapada * 0.045).toFixed(3)})`;
+      ficha.style.opacity = (1 - Math.max(tapada - 1, 0) * 0.25).toFixed(2);
+      const llegada = limitar((alto - arribas[i]) / (alto - 100));
+      equipos[i].style.setProperty('--giro', `${(-46 + 32 * llegada + tapada * 8).toFixed(1)}deg`);
+    });
+  };
+  ScrollTrigger.create({ trigger: '.l-pila', start: 'top bottom', end: 'bottom top', onUpdate: acomodar, onRefresh: acomodar });
+
+  // La tablilla se hunde mientras el panel de la placa le sube encima
+  gsap.to('.l-tablilla-fijo', {
+    scale: 0.88,
+    opacity: 0.3,
+    transformOrigin: '50% 30%',
+    ease: 'none',
+    scrollTrigger: { trigger: '.l-tablilla', start: 'bottom 200%', end: 'bottom 100%', scrub: true },
   });
 
   // Placa de datos: llega girando como una tarjeta
@@ -83,5 +114,10 @@ export function iniciarTransiciones(raiz) {
     }
   }
 
-  return () => quitar.forEach((fn) => fn());
+  return () => {
+    quitar.forEach((fn) => fn());
+    fichas.forEach((f) => f.removeAttribute('style'));
+    if (!q('.l-pila')) return;
+    equipos.forEach((e) => e.style.removeProperty('--giro'));
+  };
 }

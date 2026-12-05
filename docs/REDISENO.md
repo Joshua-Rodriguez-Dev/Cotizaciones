@@ -14,8 +14,6 @@
 > **Cambios respecto al plan:** sin "pin" de secciones (scrub sobre el scroll natural, sin secuestrar el scroll); en escritorio, la sección Catálogo apila texto y teléfono a la izquierda para dejar ver la vista explotada.
 > Rama: `rework-visual` (no tocar `main`: cada push a `main` publica Pages en producción).
 > Fecha: 4 de diciembre de 2026.
->
-> **Cuarta ronda (5 de diciembre de 2026), por comentarios sobre el scroll en PC y celular** ("hay que bajar demasiado", "va a saltos", "se siente atorado"): se quitaron **todas** las secciones fijas y Lenis. La portada, el despiece, las tarjetas y la tablilla suben con el scroll nativo; la página pasó de ≈ 13.7 a ≈ 7 pantallas. Las tarjetas ya no se apilan (cuadrícula en escritorio, fila deslizable en celular), se quitó el panel que cubría la tablilla y el cuadro mostrado alcanza al pedido en pasos cortos (`secuencia.js`). El encabezado tampoco es fijo: se va con la portada para no tapar texto. Lo anterior en este documento sobre tramos fijos o scroll suave ya no aplica.
 
 ## 0. Resumen
 

@@ -23,7 +23,6 @@
 }
 
 .landing {
-  position: relative;
   --carbon: #13110f;
   --concreto: #26221e;
   --hueso: #ece5d9;
@@ -78,16 +77,17 @@
 
 /* ── Encabezado ────────────────────────────────────── */
 
-/* No es fijo: se va con la portada, así nunca tapa el texto de las secciones */
 .l-encabezado {
-  position: absolute;
+  position: fixed;
   inset: 0 0 auto 0;
   z-index: 30;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
-  background: linear-gradient(rgb(19 17 15 / 80%), transparent);
+  background: rgb(19 17 15 / 55%);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
 }
 
 .l-marca {
@@ -160,7 +160,7 @@
 
 /* ── Escenario: motor + titular + cotas ───────────── */
 
-.l-portada {
+.l-escenario-fijo {
   position: relative;
   min-height: 100svh;
   overflow: hidden;
@@ -171,7 +171,8 @@
     linear-gradient(180deg, var(--concreto), var(--carbon) 72%);
 }
 
-.l-motor-fijo {
+.l-motor-fijo,
+.l-motor-lienzo {
   position: absolute;
   z-index: -1;
   inset: 0;
@@ -195,7 +196,7 @@
   object-position: 50% 55%;
 }
 
-.l-portada::before {
+.l-escenario-fijo::before {
   content: '';
   position: absolute;
   z-index: -1;
@@ -204,6 +205,10 @@
   background:
     radial-gradient(75% 65% at 62% 52%, transparent 30%, rgb(19 17 15 / 72%)),
     linear-gradient(transparent 62%, rgb(19 17 15 / 85%));
+}
+
+.l-motor-lienzo {
+  display: none;
 }
 
 .l-hero {
@@ -244,26 +249,22 @@
 
 /* Cotas: punto sobre la pieza + texto (posición la pone JS por cuadro) */
 .l-cotas,
-.l-motor-lienzo {
+.l-cotas-movil,
+.l-escenario-cierre {
   display: none;
 }
 
-/* ── Despiece: título, motor y lista de servicios ──── */
+/* ── Despiece estático (sin animación: imagen + lista) ── */
 
 .l-despiece {
   display: grid;
   gap: 24px;
   max-width: var(--ancho);
   margin: 0 auto;
-  padding: 72px 16px 56px;
-}
-
-.l-despiece-escena {
-  position: relative;
+  padding: 72px 16px;
 }
 
 .l-despiece-imagen {
-  display: block;
   width: 100%;
   height: auto;
 }
@@ -273,17 +274,20 @@
   gap: 2px;
 }
 
-.l-despiece-lista li {
+.l-despiece-lista li,
+.l-cotas-movil li {
   display: grid;
-  padding: 10px 0;
+  padding: 12px 0;
   border-top: 1px solid var(--linea);
 }
 
-.l-despiece-lista b {
+.l-despiece-lista b,
+.l-cotas-movil b {
   font-weight: 500;
 }
 
-.l-despiece-lista span {
+.l-despiece-lista span,
+.l-cotas-movil span {
   color: var(--humo);
   font-size: 0.9rem;
   font-variant-numeric: tabular-nums;
@@ -665,30 +669,22 @@ html.l-sin-scroll {
 
 /* ══ Modo animado (.l-anim) ══════════════════════════ */
 
-.l-anim .l-portada {
+.l-anim .l-escenario {
+  height: 420vh; /* recorrido del scroll para la secuencia */
+}
+
+.l-anim .l-escenario-fijo {
+  position: sticky;
+  top: 0;
   height: 100svh;
-}
-
-/* En celular va a todo lo ancho y apaisada: el motor abierto cabe entero */
-.l-anim .l-despiece-escena {
-  height: 70vw;
-  margin-inline: -16px;
-}
-
-.l-anim .l-despiece-imagen,
-.l-anim .l-motor-lienzo {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
 }
 
 .l-anim .l-motor-lienzo {
   display: block;
+  will-change: transform;
 }
 
-.l-anim .l-despiece.l-cargada .l-despiece-imagen {
+.l-anim.l-lienzo-listo .l-motor-fijo {
   visibility: hidden;
 }
 
@@ -778,14 +774,49 @@ html.l-sin-scroll {
   font-size: 0.88rem;
   font-variant-numeric: tabular-nums;
 }
-/* La lista se enciende pieza por pieza */
-.l-anim .l-despiece-lista li {
-  border-top-color: var(--linea);
-  transition: border-color 300ms;
+.l-anim .l-escenario-cierre {
+  display: block;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(40px + env(safe-area-inset-bottom));
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: clamp(1.8rem, 4vw, 3rem);
+  line-height: 1;
+  text-align: center;
+  text-transform: uppercase;
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity 500ms,
+    transform 500ms;
 }
 
-.l-anim .l-despiece-lista li.l-activa {
-  border-top-color: var(--cobre);
+.l-anim .l-escenario-cierre.l-activa {
+  opacity: 1;
+  transform: none;
+}
+
+/* El despiece estático sobra en modo animado, pero su lista queda para lectores de pantalla */
+.l-anim .l-despiece {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Tablilla: el scroll recorre la secuencia; el texto cambia de fase */
+.l-anim .l-tablilla {
+  height: 320vh;
+}
+
+.l-anim .l-tablilla-fijo {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  align-content: center;
 }
 
 .l-anim .l-tablilla-lienzo,
@@ -798,6 +829,29 @@ html.l-sin-scroll {
 .l-cargada .l-taller-fijo,
 .l-cargada .l-cierre-fijo {
   visibility: hidden;
+}
+
+.l-anim .l-fase {
+  grid-area: 1 / 1;
+  transition:
+    opacity 500ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.l-anim .l-fase-estados,
+.l-anim .l-fase-2 .l-fase-pdf {
+  opacity: 0;
+  transform: translateY(24px);
+  pointer-events: none;
+}
+
+.l-anim .l-fase-2 .l-fase-pdf {
+  transform: translateY(-24px);
+}
+
+.l-anim .l-fase-2 .l-fase-estados {
+  opacity: 1;
+  transform: none;
 }
 
 /* Un estado se enciende cuando el sello cae sobre la hoja */
@@ -822,6 +876,12 @@ html.l-sin-scroll {
 /* ── Celular en modo animado: puntos sobre las piezas + lista abajo ── */
 @media (max-width: 859px) {
   /* Sin desenfoques ni grano a pantalla completa: son lo más caro al desplazarse en un teléfono */
+  .l-encabezado {
+    background: rgb(19 17 15 / 94%);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
   .landing::after {
     display: none;
   }
@@ -839,12 +899,33 @@ html.l-sin-scroll {
     display: none;
   }
 
+  .l-anim .l-cotas-movil {
+    display: grid;
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: calc(20px + env(safe-area-inset-bottom));
+  }
+
+  .l-anim .l-cotas-movil li {
+    display: none;
+  }
+
   .l-anim .l-cota.l-activa:not(.l-reciente) {
     opacity: 0.45;
   }
 
   .l-anim .l-cota.l-reciente .l-cota-punto {
     background: var(--cobre);
+  }
+
+  .l-anim .l-cotas-movil li.l-reciente {
+    display: grid;
+    animation: aparece-cota 400ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .l-anim .l-escenario-cierre {
+    display: none;
   }
 
   /* Herramientas en una franja completa arriba de la placa (a lo ancho se recortarían) */
@@ -868,17 +949,39 @@ html.l-sin-scroll {
     margin-top: -28px;
   }
 
-  .l-tablilla-fijo {
-    gap: 24px;
-    padding-block: 56px;
+  /* Tablilla arriba, texto abajo: todo cabe en una pantalla */
+  .l-anim .l-tablilla-fijo {
+    align-content: start;
+    gap: 8px;
+    padding: 72px 16px 16px;
   }
 
-  .l-tablilla-texto {
-    gap: 36px;
+  .l-anim .l-tablilla-imagen {
+    width: min(100%, 44svh);
   }
 
-  .l-fase h2 {
+  .l-anim .l-fase h2 {
     font-size: 2.3rem;
+  }
+
+  .l-anim .l-sello {
+    padding-block: 6px;
+  }
+
+  .l-anim .l-sello b {
+    font-size: 1.35rem;
+  }
+
+  .l-anim .l-sello span {
+    font-size: 0.88rem;
+    line-height: 1.4;
+  }
+}
+
+@keyframes aparece-cota {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
   }
 }
 
@@ -911,21 +1014,7 @@ html.l-sin-scroll {
   }
 
   .l-despiece {
-    padding: 96px 40px 72px;
-  }
-
-  /* Con cotas sobre el motor la lista solo queda para lectores de pantalla */
-  .l-anim .l-despiece-lista {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  .l-anim .l-despiece-escena {
-    height: min(88svh, 56vw, 760px);
-    margin-inline: 0;
+    padding-inline: 40px;
   }
 
   .l-despiece-lista {
@@ -942,7 +1031,7 @@ html.l-sin-scroll {
   .l-tablilla-fijo {
     grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
     gap: 40px;
-    padding: 96px 40px;
+    padding: 140px 40px;
   }
 
   .l-placa-datos {
@@ -967,16 +1056,11 @@ html.l-sin-scroll {
   }
 }
 
-/* Los dos textos de la tablilla caben junto a la hoja */
-@media (min-width: 860px) {
-  .l-tablilla .l-fase h2 {
-    font-size: clamp(2.4rem, min(4.2vw, 8vh), 4.1rem);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .l-boton,
   .l-cota,
+  .l-escenario-cierre,
+  .l-fase,
   .l-sello b {
     transition: none;
   }

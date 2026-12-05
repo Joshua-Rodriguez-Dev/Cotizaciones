@@ -39,7 +39,7 @@ const PLACA = [
   ['Datos', 'PostgreSQL · Prisma 6'],
   ['PDF', 'pdfkit, tamaño carta'],
   ['3D', 'Blender 5.3 · Cycles'],
-  ['Animación', 'GSAP · ScrollTrigger'],
+  ['Animación', 'GSAP · Lenis'],
   ['Pruebas', '12 con node:test'],
   ['Llaves en el código', '0'],
 ];
@@ -194,9 +194,9 @@ export default function Landing() {
       </header>
 
       <main>
-        {/* Portada: el motor armado */}
+        {/* Escenario: el scroll despieza el motor; cada pieza muestra un servicio con su precio */}
         <section className="l-escenario" aria-labelledby="l-titulo">
-          <div className="l-portada">
+          <div className="l-escenario-fijo">
             {/* Pared del taller (render desenfocado): da profundidad detrás del motor */}
             <img
               className="l-fondo"
@@ -214,6 +214,7 @@ export default function Landing() {
               alt="Motor de inducción trifásico en penumbra, iluminado desde atrás con luz cobre"
               prioridad
             />
+            <canvas className="l-motor-lienzo" aria-hidden="true" />
 
             <div className="l-hero l-hero-texto">
               <h1 id="l-titulo" className="l-titulo">
@@ -232,18 +233,8 @@ export default function Landing() {
                 <Cta />
               </div>
             </div>
-          </div>
-        </section>
 
-        {/* Despiece: el motor se abre mientras la sección sube por la pantalla (sin tramos fijos) */}
-        <section className="l-despiece" aria-labelledby="l-despiece-titulo">
-          <div className="l-seccion-texto">
-            <h2 id="l-despiece-titulo">Cada pieza es un servicio de tu catálogo.</h2>
-          </div>
-          <div className="l-despiece-escena">
-            <ImagenMotor cuadro={ULTIMO_CUADRO} className="l-despiece-imagen" alt="El mismo motor despiezado: caja de conexiones, tapas, rotor, estator y ventilador" />
-            <canvas className="l-motor-lienzo" aria-hidden="true" />
-            {/* Cotas sobre las piezas (escritorio); en celular, puntos + la lista de abajo */}
+            {/* Cotas sobre las piezas (escritorio); en celular, puntos + lista inferior */}
             <ul className="l-cotas" aria-hidden="true">
               {PIEZAS.map((p) => (
                 <li key={p.pieza} className="l-cota" data-pieza={p.pieza}>
@@ -258,6 +249,25 @@ export default function Landing() {
                 </li>
               ))}
             </ul>
+            <ul className="l-cotas-movil" aria-hidden="true">
+              {PIEZAS.map((p) => (
+                <li key={p.pieza} data-pieza={p.pieza}>
+                  <b>{p.servicio}</b>
+                  <span>{p.precio}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="l-escenario-cierre">Cada pieza es un servicio de tu catálogo.</p>
+          </div>
+        </section>
+
+        <Banda />
+
+        {/* Lista accesible de los servicios por pieza; en modo estático, junto al motor despiezado */}
+        <section className="l-despiece" aria-labelledby="l-despiece-titulo">
+          <ImagenMotor cuadro={ULTIMO_CUADRO} className="l-despiece-imagen" alt="El mismo motor despiezado: caja de conexiones, tapas, rotor, estator y ventilador" />
+          <div className="l-seccion-texto">
+            <h2 id="l-despiece-titulo">Cada pieza es un servicio de tu catálogo.</h2>
           </div>
           <ul className="l-despiece-lista">
             {PIEZAS.map((p) => (
@@ -269,11 +279,9 @@ export default function Landing() {
           </ul>
         </section>
 
-        <Banda />
-
         <Pila />
 
-        {/* Tablilla: la hoja impresa recibe los sellos Borrador → Enviada → Aceptada mientras sube */}
+        {/* Tablilla: la hoja impresa recibe los sellos Borrador → Enviada → Aceptada con el scroll */}
         <section className="l-tablilla" aria-labelledby="l-s-pdf">
           <div className="l-tablilla-fijo">
             <div className="l-tablilla-imagen">
