@@ -346,7 +346,8 @@ for i in range(N):
     datos_cuadros.append(puntos)
 
     escena.render.filepath = os.path.join(carpeta, f"cuadro_{i:03d}.png")
-    bpy.ops.render.render(write_still=True)
+    if not (cfg.get("saltar_existentes") and os.path.exists(escena.render.filepath)):
+        bpy.ops.render.render(write_still=True)
     print(f"CUADRO {i + 1}/{N}", flush=True)
 
 with open(os.path.join(carpeta, "puntos.json"), "w", encoding="utf-8") as f:

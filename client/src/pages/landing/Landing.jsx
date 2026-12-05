@@ -12,9 +12,9 @@ import './extras.css';
 // Con "reducir movimiento" no se cargan: imágenes fijas del motor armado y despiezado.
 
 const REPO = 'https://github.com/Joshua-Rodriguez-Dev/Cotizaciones';
-const ULTIMO_CUADRO = 63;
+const ULTIMO_CUADRO = 126; // pares: existen en todos los tamaños
 const ULTIMO_TABLILLA = 71;
-const CUADRO_HERRAMIENTAS = 24; // imagen fija de las herramientas (mitad del giro)
+const CUADRO_HERRAMIENTAS = 48; // imagen fija de las herramientas (mitad del giro)
 const CLAVE_INTRO = 'cotizador.intro-vista';
 
 // Cada pieza del motor despiezado es un servicio del catálogo de ejemplo (mismos nombres y precios del seed)
@@ -127,6 +127,23 @@ function useAnimacionesLanding(raiz) {
   return { intro, animado, saltar };
 }
 
+// La barra se esconde al bajar (así no tapa el texto) y vuelve al subir
+function useBarraOculta() {
+  const [oculta, setOculta] = useState(false);
+  useEffect(() => {
+    let antes = window.scrollY;
+    const mirar = () => {
+      const y = window.scrollY;
+      if (y > 80 && Math.abs(y - antes) < 8) return;
+      setOculta(y > 80 && y > antes);
+      antes = y;
+    };
+    window.addEventListener('scroll', mirar, { passive: true });
+    return () => window.removeEventListener('scroll', mirar);
+  }, []);
+  return oculta;
+}
+
 function Preloader({ alSaltar }) {
   return (
     <div className="l-preloader" role="status" aria-label="Cargando la presentación">
@@ -176,12 +193,13 @@ function ImagenMotor({ cuadro, className, alt, prioridad = false }) {
 export default function Landing() {
   const raiz = useRef(null);
   const { intro, animado, saltar } = useAnimacionesLanding(raiz);
+  const barraOculta = useBarraOculta();
 
   return (
     <div ref={raiz} className={`landing${animado ? ' l-anim' : ''}`}>
       {intro && <Preloader alSaltar={saltar} />}
 
-      <header className="l-encabezado">
+      <header className={`l-encabezado${barraOculta ? ' l-oculta' : ''}`}>
         <span className="l-marca">Cotizador</span>
         <nav className="l-nav" aria-label="Principal">
           <a href={REPO} target="_blank" rel="noreferrer">

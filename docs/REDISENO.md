@@ -14,6 +14,8 @@
 > **Cambios respecto al plan:** sin "pin" de secciones (scrub sobre el scroll natural, sin secuestrar el scroll); en escritorio, la sección Catálogo apila texto y teléfono a la izquierda para dejar ver la vista explotada.
 > Rama: `rework-visual` (no tocar `main`: cada push a `main` publica Pages en producción).
 > Fecha: 4 de diciembre de 2026.
+>
+> **Fluidez del scroll (5 de diciembre de 2026):** los tirones venían de que cada animación solo cambiaba entre 7 y 11 veces por segundo al bajar con calma. Ahora el reproductor mezcla cuadros vecinos, el motor y las herramientas tienen el doble de cuadros (los celulares conservan la mitad) y el sello de goma es una capa aparte que se mueve de forma continua. La barra se esconde al bajar. Pesos medidos (sustituyen a los de la tercera vuelta): celular 3.4 MB al entrar y 6.3 MB si se recorre todo; PC a escala 100 % unos 19 MB al recorrer todo (motor `d` 14 MB, casi todo al entrar) y unos 28 MB en pantallas de alta densidad.
 
 ## 0. Resumen
 

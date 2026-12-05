@@ -54,6 +54,11 @@ Los PNG con transparencia se convierten a WebP igual que los del motor (`-c:v li
 
 Después de renderizar, desde `scripts/blender` y en Git Bash: `bash convertir.sh motor` (o `tablilla`, `herramientas`, `fondo`). Genera los tamaños `m`, `d` y `x`; usa `ffmpeg` del PATH o el de `$FFMPEG`. Sustituye a las conversiones manuales descritas arriba. Resoluciones de render: motor y herramientas 2400×1500, tablilla 1600×1600.
 
+## Fluidez
+
+- Motor (127) y herramientas (95) se renderizan al doble; con `"saltar_existentes": true` solo se calculan los cuadros que faltan (borra la carpeta de salida si cambias el modelo, las luces o la cámara).
+- La tablilla usa `"capas": true`: los cuadros de la hoja salen sin sello de goma, y aparte se generan `sello.png` y `sello.json` (posición continua). `convertir.sh tablilla` recorta el sello y copia el JSON a la landing.
+
 ## Render fijo
 
 Con un JSON sin `secuencia` (por ejemplo `{ "salida": "motor.png", "pintura": "#2A2D31", "camara": "bajo" }`) genera una sola imagen. Opciones: `pintura`, `explosion` (0–1), `camara` (`hero`, `despiece`, `bajo`), `borde`, `clave`, `relleno`, `muestras`, `ancho`, `alto`.

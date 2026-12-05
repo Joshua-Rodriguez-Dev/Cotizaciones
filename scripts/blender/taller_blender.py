@@ -8,6 +8,7 @@
 #   fondo         pared de tablero perforado con herramientas colgadas, piso y lámpara (desenfocado; una imagen)
 # "prueba": renderiza solo ese instante (0–1) para revisar el encuadre sin hacer toda la secuencia.
 import json
+from bpy_extras.object_utils import world_to_camera_view
 import math
 import os
 import sys
@@ -145,6 +146,8 @@ def luces_taller(clave=1.0):
 
 def renderizar(nombre_archivo):
     escena.render.filepath = os.path.join(cfg["carpeta"], nombre_archivo)
+    if cfg.get("saltar_existentes") and os.path.exists(escena.render.filepath):
+        return
     bpy.ops.render.render(write_still=True)
 
 
@@ -226,7 +229,7 @@ if MODO == "hoja":
                 return p0.lerp(p1, k), g0 + (g1 - g0) * k
         return FUERA, objetivos[-1][1]
 
-    for i, t in enumerate(instantes):
+    def colocar(t):
         tablilla.rotation_euler.z = math.radians(-16 + 12 * suave(t / 0.3) + 2 * t)
         tablilla.location.y = -0.25 * (1 - suave(t / 0.3))
         p, g = pos_sello(t)
@@ -236,8 +239,58 @@ if MODO == "hoja":
             marca.hide_render = t < tk
         cam.location = Vector((1.4, -7.6, 5.0)).lerp(Vector((0.5, -6.4, 5.6)), suave(t))
         cam.rotation_euler = (Vector((0, -0.2, 0)) - cam.location).to_track_quat("-Z", "Y").to_euler()
+
+    # Con "capas" el sello de goma no va en los cuadros: se renderiza solo, una vez, y la página
+    # lo mueve sobre la hoja con las posiciones de sello.json (continuo, sin saltos entre cuadros)
+    piezas_sello = [o for o in sello.children_recursive if o.type == "MESH"]
+    if cfg.get("capas"):
+        for o in piezas_sello:
+            o.hide_render = True
+
+    for i, t in enumerate(instantes):
+        colocar(t)
         renderizar("prueba.png" if "prueba" in cfg else f"cuadro_{i:03d}.png")
         print(f"CUADRO {i + 1}/{len(instantes)}", flush=True)
+
+    if cfg.get("capas"):
+        def proyectar(punto):
+            p = world_to_camera_view(escena, cam, punto)
+            return Vector((p.x, 1 - p.y))  # 0..1 desde arriba a la izquierda
+
+        def medir():
+            """Base del sello en pantalla y cuánto mide en pantalla una unidad a esa distancia."""
+            bpy.context.view_layer.update()
+            base = sello.location.copy()
+            derecha = cam.matrix_world.to_3x3() @ Vector((1, 0, 0))
+            a = proyectar(base)
+            eje = proyectar(base + sello.matrix_world.to_3x3() @ Vector((0.7, 0, 0))) - a
+            return a, (proyectar(base + derecha) - a).length, math.atan2(eje.y, eje.x)
+
+        MUESTRAS = 4 * (N - 1) + 1
+        puntos = []
+        for j in range(MUESTRAS):
+            colocar(j / (MUESTRAS - 1))
+            a, esc, ang = medir()
+            suelo = proyectar(Vector((sello.location.x, sello.location.y, 0.0675)))
+            puntos.append([round(v, 5) for v in (a.x, a.y, esc, suelo.x, suelo.y, sello.location.z - 0.0675, ang)])
+
+        # Retrato del sello solo, en el aire sobre el segundo sello
+        colocar(0.47)
+        for o in escena.objects:
+            if o.type == "MESH":
+                o.hide_render = o not in piezas_sello
+        a, esc, ang = medir()
+        esquinas = [proyectar(o.matrix_world @ Vector(c)) for o in piezas_sello for c in o.bound_box]
+        caja = [
+            max(min(e.x for e in esquinas) - 0.01, 0), max(min(e.y for e in esquinas) - 0.01, 0),
+            min(max(e.x for e in esquinas) + 0.01, 1), min(max(e.y for e in esquinas) + 0.01, 1),
+        ]
+        escena.render.filepath = os.path.join(cfg["carpeta"], "sello.png")
+        bpy.ops.render.render(write_still=True)
+        with open(os.path.join(cfg["carpeta"], "sello.json"), "w", encoding="utf-8") as f:
+            ref = {"x": round(a.x, 5), "y": round(a.y, 5), "escala": round(esc, 5), "angulo": round(ang, 5), "caja": [round(v, 5) for v in caja]}
+            json.dump({"cuadros": N, "ref": ref, "puntos": puntos}, f, separators=(",", ":"))
+        print("SELLO_OK", flush=True)
 
 
 # ═══ Herramientas flotando alrededor de un hueco central ═════════════════

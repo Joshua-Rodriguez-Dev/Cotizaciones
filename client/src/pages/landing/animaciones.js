@@ -8,6 +8,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { crearSecuencia, rutasCuadros, elegirVariante, TAMANOS } from './secuencia.js';
 import datos from './motor-puntos.json';
+import { crearCapaSello } from './capaSello.js';
 import { iniciarTransiciones } from './transiciones.js';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -41,7 +42,11 @@ export function iniciarAnimaciones({ raiz, conIntro, inicioIntro = performance.n
 
   // ── Secuencia del motor (tamaño de los cuadros según lo que dibuja el canvas)
   const varianteMotor = elegirVariante('motor', Math.min(window.innerWidth, window.innerHeight * 1.6));
-  const rutas = rutasCuadros(varianteMotor, datos.cuadros);
+  // El tamaño chico (celular) trae solo los cuadros pares: se ve igual y pesa la mitad
+  const pasoMotor = varianteMotor === 'm' ? 2 : 1;
+  const deEsePaso = (_, i) => i % pasoMotor === 0;
+  const rutas = rutasCuadros(varianteMotor, datos.cuadros).filter(deEsePaso);
+  const puntosMotor = datos.puntos.filter(deEsePaso);
   const anchoMotor = TAMANOS.motor[varianteMotor];
   const altoMotor = (anchoMotor * datos.alto) / datos.ancho;
   let alCargarIntro = null;
@@ -51,6 +56,11 @@ export function iniciarAnimaciones({ raiz, conIntro, inicioIntro = performance.n
     ancho: anchoMotor,
     alto: altoMotor,
     alCargar: (n, total) => alCargarIntro?.(n, total),
+    alDibujar: (posicion) => {
+      // las cotas se deslizan con la misma mezcla que el motor
+      ultimoCuadro = posicion;
+      colocarCotas(posicion);
+    },
   });
   let disparador = null;
   // Al llegar el primer cuadro: ocultar la imagen fija y colocar todo según el scroll actual
@@ -84,10 +94,15 @@ export function iniciarAnimaciones({ raiz, conIntro, inicioIntro = performance.n
   }
   function colocarCotas(indice) {
     if (!medidas) medir();
-    const puntos = datos.puntos[indice];
+    const a = Math.floor(indice);
+    const f = indice - a;
+    const puntos = puntosMotor[a];
+    const siguientes = puntosMotor[Math.min(a + 1, puntosMotor.length - 1)];
     const escala = Math.min(Math.max(window.innerWidth / 1440, 0.7), 1.2);
     cotas.forEach(({ pieza, punto, texto, linea }, n) => {
-      const [x, y] = secuencia.aPantalla(puntos[pieza]);
+      const [px, py] = puntos[pieza];
+      const [sx, sy] = siguientes[pieza];
+      const [x, y] = secuencia.aPantalla([px + (sx - px) * f, py + (sy - py) * f]);
       const { dx, dy, h, v } = DISPOSICION[pieza];
       const [w, alto] = medidas.textos[n];
       const ax = x + dx * escala;
@@ -108,10 +123,8 @@ export function iniciarAnimaciones({ raiz, conIntro, inicioIntro = performance.n
     });
   }
   function alAvanzar(p) {
-    const indice = Math.round(p * (rutas.length - 1));
-    secuencia.mostrar(indice);
-    ultimoCuadro = indice;
-    colocarCotas(indice);
+    secuencia.mostrar(p * (rutas.length - 1));
+    colocarCotas(ultimoCuadro);
     // La última pieza que apareció se resalta (en celular es la única etiqueta visible)
     const reciente = Object.keys(APARICION).filter((pieza) => p >= APARICION[pieza]).at(-1);
     for (const el of marcas) {
@@ -182,7 +195,7 @@ export function iniciarAnimaciones({ raiz, conIntro, inicioIntro = performance.n
     });
 
     // ── Tablilla: la secuencia avanza con el scroll; el texto pasa del PDF a los estados
-    const tablilla = reproductor({ seccion: '.l-tablilla', objeto: 'tablilla', total: 72, aspecto: 1 });
+    const tablilla = reproductor({ seccion: '.l-tablilla', objeto: 'tablilla', total: 72, aspecto: 1, capa: crearCapaSello });
     const sellos = qa('.l-sello');
     if (tablilla) {
       ScrollTrigger.create({
@@ -199,45 +212,49 @@ export function iniciarAnimaciones({ raiz, conIntro, inicioIntro = performance.n
     }
 
     // ── Herramientas: giran despacio mientras la sección cruza la pantalla
-    const herramientas = reproductor({ seccion: '.l-taller', objeto: 'herramientas', total: 48, aspecto: 1.6, ajuste: 'cubrir' });
+    const herramientas = reproductor({ seccion: '.l-taller', objeto: 'herramientas', total: 95, aspecto: 1.6, ajuste: 'cubrir', paresEnChico: true });
     if (herramientas) {
       ScrollTrigger.create({
         trigger: '.l-taller',
         start: 'top bottom',
         end: 'bottom top',
         scrub: true,
-        onUpdate: ({ progress }) => herramientas.mostrar(progress * 47),
+        onUpdate: ({ progress }) => herramientas.mostrar(progress * herramientas.ultimo()),
       });
     }
 
     // ── Cierre: el motor se vuelve a armar (mismos cuadros del escenario, al revés)
-    const cierre = reproductor({ seccion: '.l-cierre', objeto: 'motor', total: datos.cuadros, aspecto: 1.6, variante: varianteMotor });
+    // Recorre mucho en poco scroll y se ve a media pantalla: bastan los cuadros pares
+    const cierre = reproductor({ seccion: '.l-cierre', objeto: 'motor', total: datos.cuadros, aspecto: 1.6, variante: varianteMotor, soloPares: true });
     if (cierre) {
-      cierre.mostrar(datos.cuadros - 1);
+      cierre.mostrar(cierre.ultimo());
       ScrollTrigger.create({
         trigger: '.l-cierre',
-        start: 'top 90%',
-        end: 'center 55%',
+        start: 'top bottom',
+        end: 'center 45%',
         scrub: true,
-        onUpdate: ({ progress }) => cierre.mostrar((1 - progress) * (datos.cuadros - 1)),
+        onUpdate: ({ progress }) => cierre.mostrar((1 - progress) * cierre.ultimo()),
       });
     }
     destructores.push(iniciarTransiciones(raiz));
   }, raiz);
 
   // Reproductor que descarga sus cuadros solo cuando su sección está a ~2 pantallas de distancia
-  function reproductor({ seccion, objeto, total, aspecto, ajuste, variante: fija }) {
+  function reproductor({ seccion, objeto, total, aspecto, ajuste, variante: fija, capa, paresEnChico, soloPares }) {
     const el = q(seccion);
     const canvas = el?.querySelector('canvas');
     if (!canvas) return null;
     const { clientWidth: w, clientHeight: h } = canvas;
     const variante = fija ?? elegirVariante(objeto, ajuste === 'cubrir' ? Math.max(w, h * aspecto) : Math.min(w, h * aspecto));
     const an = TAMANOS[objeto][variante];
+    const cada = soloPares || (paresEnChico && variante === 'm') ? 2 : 1;
+    const rutasDeSeccion = rutasCuadros(variante, total, objeto).filter((_, i) => i % cada === 0);
     let sec = null;
     let pendiente = 0;
     const crear = () => {
       if (sec) return;
-      sec = crearSecuencia({ canvas, rutas: rutasCuadros(variante, total, objeto), ancho: an, alto: an / aspecto, ajuste });
+      sec = crearSecuencia({ canvas, rutas: rutasDeSeccion,
+        capa: capa?.(), ancho: an, alto: an / aspecto, ajuste });
       sec.listo.then(() => el.classList.add('l-cargada'));
       sec.mostrar(pendiente);
       destructores.push(() => sec.destruir());
@@ -245,6 +262,7 @@ export function iniciarAnimaciones({ raiz, conIntro, inicioIntro = performance.n
     ScrollTrigger.create({ trigger: el, start: 'top 300%', once: true, onEnter: crear });
     return {
       el,
+      ultimo: () => rutasDeSeccion.length - 1,
       mostrar(i) {
         pendiente = i;
         sec?.mostrar(i);

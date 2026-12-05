@@ -1,1 +1,9 @@
-﻿{ "modo": "herramientas", "carpeta": "salida/herramientas", "secuencia": 48, "muestras": 80, "ancho": 2400, "alto": 1500 }
+{
+  "modo": "herramientas",
+  "carpeta": "salida/herramientas",
+  "secuencia": 95,
+  "muestras": 80,
+  "ancho": 2400,
+  "alto": 1500,
+  "saltar_existentes": true
+}

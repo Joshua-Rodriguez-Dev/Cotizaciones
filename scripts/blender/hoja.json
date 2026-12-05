@@ -1,1 +1,10 @@
-﻿{ "modo": "hoja", "carpeta": "salida/hoja", "secuencia": 72, "muestras": 96, "ancho": 1600, "alto": 1600 }
+{
+  "modo": "hoja",
+  "carpeta": "salida/hoja-capas",
+  "secuencia": 72,
+  "muestras": 96,
+  "ancho": 1600,
+  "alto": 1600,
+  "capas": true,
+  "saltar_existentes": true
+}
