@@ -1,17 +1,25 @@
-// Reproductor de la secuencia renderizada en Blender: dibuja en un <canvas> el cuadro
+// Reproductor de las secuencias renderizadas en Blender: dibuja en un <canvas> el cuadro
 // que corresponde al avance del scroll (técnica de "image sequence", sin WebGL).
 //
-// crearSecuencia({ canvas, rutas, ancho, alto, alCargar }) devuelve:
-//   mostrar(indice)          dibuja ese cuadro (o el más cercano ya descargado)
+// Para que no se trabe en celular:
+//  · se descargan los WebP comprimidos y solo se decodifica una VENTANA de cuadros alrededor
+//    del actual (createImageBitmap, fuera del hilo principal); los demás se liberan;
+//  · lejos de la pantalla se libera toda la ventana;
+//  · el tamaño descargado (m, d, x) depende de los píxeles que de verdad dibuja el canvas.
+//
+// crearSecuencia({ canvas, rutas, ancho, alto, alCargar, ajuste }) devuelve:
+//   mostrar(indice)          dibuja ese cuadro (o el más cercano ya decodificado)
 //   aPantalla([nx, ny])      punto normalizado del render → px CSS dentro del canvas
 //   listo                    promesa: el primer cuadro ya se dibujó
 //   destruir()
-//
-// Orden de descarga: primero el cuadro 0 y el último; luego en saltos (16, 8, 4, 2, 1)
-// para que cualquier punto del scroll tenga pronto un cuadro aproximado.
 
-// Los cuadros viven en client/public/<objeto>/{d,m}/ (d = grande, m = para celular).
-// Objetos: motor (64 cuadros), tablilla (72) y herramientas (48).
+// Anchos en px de cada tamaño. Viven en client/public/<objeto>/{m,d,x}/
+export const TAMANOS = {
+  motor: { m: 1000, d: 1600, x: 2400 },
+  tablilla: { m: 800, d: 1200, x: 1600 },
+  herramientas: { m: 900, d: 1600, x: 2400 },
+};
+
 export function rutaCuadro(variante, i, objeto = 'motor') {
   return `${import.meta.env.BASE_URL}${objeto}/${variante}/cuadro_${String(i).padStart(3, '0')}.webp`;
 }
@@ -20,22 +28,29 @@ export function rutasCuadros(variante, total, objeto = 'motor') {
   return Array.from({ length: total }, (_, i) => rutaCuadro(variante, i, objeto));
 }
 
-// Imágenes compartidas entre reproductores (el cierre reutiliza los cuadros del motor)
-const cache = new Map();
-function pedirImagen(ruta) {
-  if (!cache.has(ruta)) {
-    cache.set(
+const densidad = () => Math.min(window.devicePixelRatio || 1, 2);
+
+// El tamaño más chico que cubre lo que se dibuja. En celular nunca más que "m".
+export function elegirVariante(objeto, anchoDibujadoCss) {
+  if (window.matchMedia('(max-width: 859px)').matches) return 'm';
+  const px = anchoDibujadoCss * densidad();
+  const t = TAMANOS[objeto];
+  if (px <= t.m * 1.1) return 'm';
+  return px <= t.d * 1.1 ? 'd' : 'x';
+}
+
+// Archivos comprimidos compartidos entre reproductores (el cierre reutiliza los del motor)
+const archivos = new Map();
+function pedirArchivo(ruta) {
+  if (!archivos.has(ruta)) {
+    archivos.set(
       ruta,
-      new Promise((resolver) => {
-        const img = new Image();
-        img.decoding = 'async';
-        img.onload = () => resolver(img);
-        img.onerror = () => resolver(null);
-        img.src = ruta;
-      }),
+      fetch(ruta)
+        .then((r) => (r.ok ? r.blob() : null))
+        .catch(() => null),
     );
   }
-  return cache.get(ruta);
+  return archivos.get(ruta);
 }
 
 function ordenDeCarga(total) {
@@ -46,12 +61,19 @@ function ordenDeCarga(total) {
   return orden;
 }
 
-export function crearSecuencia({ canvas, rutas, ancho, alto, alCargar, ajuste = 'contener', fundir = true }) {
+const MEMORIA_MAX = 110 * 1024 * 1024; // cuadros decodificados por secuencia
+
+export function crearSecuencia({ canvas, rutas, ancho, alto, alCargar, ajuste = 'contener' }) {
   const ctx = canvas.getContext('2d');
-  const imagenes = new Array(rutas.length);
+  const blobs = new Array(rutas.length);
+  const cuadros = new Map(); // índice → ImageBitmap
+  const decodificando = new Set();
   let cargados = 0;
   let pedido = 0;
+  let sentido = 1;
   let dibujado = -1;
+  let anchoDecodificado = 0;
+  let cerca = false;
   let cancelado = false;
   let avisarListo;
   const listo = new Promise((r) => (avisarListo = r));
@@ -64,78 +86,119 @@ export function crearSecuencia({ canvas, rutas, ancho, alto, alCargar, ajuste = 
     const vertical = H > W && ancho > alto;
     const escala =
       ajuste === 'cubrir' ? Math.max(W / ancho, H / alto) : vertical ? (W * 1.25) / ancho : Math.min(W / ancho, H / alto);
-    const w = ancho * escala;
-    const h = alto * escala;
-    return { x: (W - w) / 2, y: vertical ? H * 0.42 - h / 2 : (H - h) / 2, w, h };
+    const w = Math.round(ancho * escala);
+    const h = Math.round(alto * escala);
+    return { x: Math.round((W - w) / 2), y: Math.round(vertical ? H * 0.42 - h / 2 : (H - h) / 2), w, h };
   }
 
-  function cercano(i) {
-    for (let d = 0; d < rutas.length; d++) {
-      if (imagenes[i - d]) return { img: imagenes[i - d], i: i - d };
-      if (imagenes[i + d]) return { img: imagenes[i + d], i: i + d };
+  function cuantos() {
+    const w = anchoDecodificado < ancho * 0.75 ? anchoDecodificado : ancho;
+    const bytes = w * ((w * alto) / ancho) * 4;
+    return Math.max(8, Math.min(36, Math.floor(MEMORIA_MAX / (bytes || 1))));
+  }
+
+  // Índices que conviene tener decodificados, del más urgente al menos
+  function ventana() {
+    const n = cuantos();
+    const lista = [pedido];
+    for (let d = 1; lista.length < n && d < rutas.length; d++) {
+      for (const i of [pedido + d * sentido, d <= n / 3 ? pedido - d * sentido : -1]) {
+        if (i >= 0 && i < rutas.length && lista.length < n) lista.push(i);
+      }
     }
-    return null;
+    return lista;
+  }
+
+  function liberar(conservar) {
+    for (const [i, cuadro] of cuadros) {
+      if (conservar?.has(i)) continue;
+      cuadro.close();
+      cuadros.delete(i);
+    }
+    if (!conservar) dibujado = -1;
+  }
+
+  function decodificar() {
+    if (cancelado || !cerca || !anchoDecodificado) return;
+    const lista = ventana();
+    for (const i of lista) {
+      if (decodificando.size >= 2) break;
+      if (cuadros.has(i) || decodificando.has(i) || !blobs[i]) continue;
+      decodificando.add(i);
+      const anchoPedido = anchoDecodificado;
+      // Reescalar al decodificar cuesta CPU: solo vale la pena si ahorra bastante memoria
+      const opciones = anchoPedido < ancho * 0.75 ? { resizeWidth: anchoPedido, resizeQuality: 'medium' } : undefined;
+      createImageBitmap(blobs[i], opciones)
+        .then((cuadro) => {
+          decodificando.delete(i);
+          if (cancelado || !cerca || anchoPedido !== anchoDecodificado) return cuadro.close();
+          cuadros.set(i, cuadro);
+          liberar(new Set(ventana()));
+          dibujar();
+          decodificar();
+        })
+        .catch(() => decodificando.delete(i));
+    }
   }
 
   function dibujar() {
-    const c = cercano(pedido);
-    if (!c || c.i === dibujado) return;
+    let mejor = -1;
+    for (const i of cuadros.keys()) if (mejor < 0 || Math.abs(i - pedido) < Math.abs(mejor - pedido)) mejor = i;
+    if (mejor < 0 || mejor === dibujado) return;
     const g = geometria();
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(c.img, g.x, g.y, g.w, g.h);
-    if (fundir) desvanecerBordes(g);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(cuadros.get(mejor), g.x, g.y, g.w, g.h);
+    dibujado = mejor;
     avisarListo(); // la primera vez resuelve `listo`; las siguientes no hacen nada
-    dibujado = c.i;
-  }
-
-  // Si el render no llena el canvas, sus orillas se funden con el fondo en vez de cortarse en seco
-  function desvanecerBordes(g) {
-    const borde = 0.16;
-    const lados = [];
-    if (g.y > 1) lados.push(ctx.createLinearGradient(0, g.y, 0, g.y + g.h));
-    if (g.x > 1) lados.push(ctx.createLinearGradient(g.x, 0, g.x + g.w, 0));
-    if (!lados.length) return;
-    ctx.save();
-    ctx.globalCompositeOperation = 'destination-in';
-    for (const degradado of lados) {
-      degradado.addColorStop(0, 'rgb(0 0 0 / 0)');
-      degradado.addColorStop(borde, '#000');
-      degradado.addColorStop(1 - borde, '#000');
-      degradado.addColorStop(1, 'rgb(0 0 0 / 0)');
-      ctx.fillStyle = degradado;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-    }
-    ctx.restore();
   }
 
   function ajustar() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(canvas.clientWidth * dpr);
-    canvas.height = Math.round(canvas.clientHeight * dpr);
-    dibujado = -2; // forzar redibujo con el nuevo tamaño
+    const w = Math.round(canvas.clientWidth * densidad());
+    const h = Math.round(canvas.clientHeight * densidad());
+    if (!w || !h || (w === canvas.width && h === canvas.height && anchoDecodificado)) return;
+    canvas.width = w;
+    canvas.height = h;
+    // Decodificar al tamaño que se dibuja (nunca más grande que el archivo)
+    const nuevo = Math.min(geometria().w, ancho);
+    if (Math.abs(nuevo - anchoDecodificado) > anchoDecodificado * 0.08) {
+      liberar();
+      anchoDecodificado = nuevo;
+    }
+    dibujado = -1; // cambiar el tamaño borra el canvas
     dibujar();
+    decodificar();
   }
-  const observador = new ResizeObserver(ajustar);
-  observador.observe(canvas);
+  const observadorTamano = new ResizeObserver(ajustar);
+  observadorTamano.observe(canvas);
 
-  async function cargar(i) {
-    const img = await pedirImagen(rutas[i]);
-    if (cancelado || !img) return;
-    imagenes[i] = img;
-    cargados += 1;
-    alCargar?.(cargados, rutas.length);
-    dibujar();
-  }
+  // A más de una pantalla y media: soltar los cuadros decodificados (quedan los comprimidos)
+  const observadorCerca = new IntersectionObserver(
+    ([entrada]) => {
+      cerca = entrada.isIntersecting;
+      if (cerca) decodificar();
+      else liberar();
+    },
+    { rootMargin: '150% 0px' },
+  );
+  observadorCerca.observe(canvas);
 
   (async () => {
     const orden = ordenDeCarga(rutas.length);
-    await cargar(orden[0]);
-    const resto = orden.slice(1);
     let k = 0;
+    const cargar = async (i) => {
+      const blob = await pedirArchivo(rutas[i]);
+      if (cancelado || !blob) return;
+      blobs[i] = blob;
+      cargados += 1;
+      alCargar?.(cargados, rutas.length);
+      decodificar();
+    };
+    await cargar(orden[k++]);
     // 4 descargas a la vez: rápido sin saturar la red del celular
     await Promise.all(
       Array.from({ length: 4 }, async () => {
-        while (k < resto.length && !cancelado) await cargar(resto[k++]);
+        while (k < orden.length && !cancelado) await cargar(orden[k++]);
       }),
     );
   })();
@@ -143,8 +206,11 @@ export function crearSecuencia({ canvas, rutas, ancho, alto, alCargar, ajuste = 
   return {
     listo,
     mostrar(indice) {
-      pedido = Math.max(0, Math.min(rutas.length - 1, Math.round(indice)));
+      const nuevo = Math.max(0, Math.min(rutas.length - 1, Math.round(indice)));
+      if (nuevo !== pedido) sentido = nuevo > pedido ? 1 : -1;
+      pedido = nuevo;
       dibujar();
+      decodificar();
     },
     aPantalla([nx, ny]) {
       const g = geometria();
@@ -153,7 +219,9 @@ export function crearSecuencia({ canvas, rutas, ancho, alto, alCargar, ajuste = 
     },
     destruir() {
       cancelado = true;
-      observador.disconnect();
+      observadorTamano.disconnect();
+      observadorCerca.disconnect();
+      liberar();
     },
   };
 }

@@ -50,6 +50,10 @@ $chrome = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
 
 Los PNG con transparencia se convierten a WebP igual que los del motor (`-c:v libwebp -quality 80`, y `scale=700:-1` o `scale=900:-1` para la variante `m`).
 
+## Convertir a WebP
+
+Después de renderizar, desde `scripts/blender` y en Git Bash: `bash convertir.sh motor` (o `tablilla`, `herramientas`, `fondo`). Genera los tamaños `m`, `d` y `x`; usa `ffmpeg` del PATH o el de `$FFMPEG`. Sustituye a las conversiones manuales descritas arriba. Resoluciones de render: motor y herramientas 2400×1500, tablilla 1600×1600.
+
 ## Render fijo
 
 Con un JSON sin `secuencia` (por ejemplo `{ "salida": "motor.png", "pintura": "#2A2D31", "camara": "bajo" }`) genera una sola imagen. Opciones: `pintura`, `explosion` (0–1), `camara` (`hero`, `despiece`, `bajo`), `borde`, `clave`, `relleno`, `muestras`, `ancho`, `alto`.

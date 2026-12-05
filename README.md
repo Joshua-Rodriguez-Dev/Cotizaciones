@@ -14,13 +14,15 @@ Sistema web, pensado primero para celular, con el que un negocio de servicios (e
 
 ![Motor despiezado al hacer scroll: cada pieza señala un servicio del catálogo con su precio](docs/capturas/landing-vista-explotada.png)
 
+![Tarjetas apiladas en 3D con las pantallas reales de la app](docs/capturas/landing-pila.png)
+
 ![Tablilla con la cotización impresa y los sellos Borrador, Enviada y Aceptada](docs/capturas/landing-tablilla.png)
 
 ![Placa de datos del proyecto rodeada de herramientas en 3D](docs/capturas/landing-placa.png)
 
 ## Qué hace
 
-- **Landing "Taller de noche":** todo el 3D está modelado por código en Blender (sin modelos ni texturas descargados) y se reproduce como secuencias de cuadros que avanzan con el scroll: un motor eléctrico que se despieza y señala un servicio con su precio por pieza, una tablilla donde un sello de goma marca la cotización como Borrador, Enviada y Aceptada, herramientas que giran alrededor de la placa de datos del proyecto y el motor que vuelve a armarse al final. Con "reducir movimiento" la página es estática y completa.
+- **Landing "Taller de noche":** todo el 3D está modelado por código en Blender (sin modelos ni texturas descargados) y se reproduce como secuencias de cuadros que avanzan con el scroll: un motor eléctrico que se despieza y señala un servicio con su precio por pieza, una tablilla donde un sello de goma marca la cotización como Borrador, Enviada y Aceptada, herramientas que giran alrededor de la placa de datos del proyecto y el motor que vuelve a armarse al final. Entre secciones hay una banda del catálogo en perspectiva, tarjetas apiladas en 3D con pantallas reales y un panel que sube sobre la tablilla (ideas tomadas de reactbits.dev y reescritas sin dependencias). En celular se descargan cuadros más chicos y solo se decodifican los cercanos. Con "reducir movimiento" la página es estática y completa.
 - **Animaciones en la app sin librerías:** transiciones entre pantallas (View Transitions API), skeletons sin saltos de diseño, tarjetas en cascada y totales que cuentan.
 - **Cotizaciones:** elegir cliente, agregar partidas del catálogo (descripción, cantidad y precio editables), descuento %, IVA 16 %, totales en vivo, vigencia y notas. Folio automático (`COT-2026-0009`).
 - **Estados:** Borrador → Enviada → Aceptada / Rechazada (o regresar a borrador para corregir). Solo los borradores se editan.

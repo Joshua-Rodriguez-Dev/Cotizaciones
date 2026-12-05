@@ -1,0 +1,327 @@
+/* Banda de transición, pila de tarjetas 3D, titulares que voltean y piso en perspectiva.
+   Solo se animan transform y opacity (barato en celular). Sin .l-anim todo queda quieto. */
+
+/* ── Banda del catálogo ────────────────────────────── */
+.l-banda {
+  position: relative;
+  z-index: 2;
+  height: clamp(190px, 26vw, 300px);
+  margin: -24px 0 0;
+  overflow: hidden;
+}
+
+.l-cinta {
+  position: absolute;
+  top: 50%;
+  left: -6%;
+  width: 112%;
+  overflow: hidden;
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: clamp(1.7rem, 4.6vw, 3.6rem);
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.l-cinta-1 {
+  transform: translateY(-50%) rotate(-4deg);
+  background: var(--cobre);
+  color: var(--carbon);
+  box-shadow: 0 24px 50px rgb(0 0 0 / 55%);
+  z-index: 1;
+}
+
+.l-cinta-2 {
+  transform: translateY(-50%) rotate(3.5deg);
+  background: var(--concreto);
+  color: var(--hueso);
+  border-block: 1px solid var(--linea);
+}
+
+.l-cinta-pista {
+  display: flex;
+  width: max-content;
+}
+
+.landing .l-cinta ul {
+  display: flex;
+  margin: 0;
+}
+
+.l-cinta li {
+  display: flex;
+  align-items: center;
+  gap: 34px;
+  padding: 16px 0 16px 34px;
+}
+
+.l-cinta li::after {
+  content: '';
+  width: 12px;
+  height: 12px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+
+.l-anim .l-cinta-pista {
+  animation: l-corre 38s linear infinite;
+}
+
+.l-anim .l-cinta-2 .l-cinta-pista {
+  animation-direction: reverse;
+  animation-duration: 30s;
+}
+
+@keyframes l-corre {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* ── Titulares que voltean en 3D ───────────────────── */
+.l-titular {
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: clamp(3rem, 10vw, 8.5rem);
+  line-height: 0.86;
+  text-transform: uppercase;
+  perspective: 700px;
+}
+
+.l-voltea {
+  display: inline-block;
+  transform-origin: 50% 100%;
+}
+
+/* ── Pila de tarjetas ──────────────────────────────── */
+.l-pila {
+  max-width: var(--ancho);
+  margin: 0 auto;
+  padding: 72px 16px 96px;
+}
+
+.l-pila-intro {
+  max-width: 56rem;
+  margin-bottom: 48px;
+}
+
+.landing .l-pila-lista {
+  display: grid;
+  gap: 24px;
+  margin: 0;
+}
+
+.l-ficha {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 18px;
+  height: 640px;
+  padding: 28px 24px 0;
+  overflow: hidden;
+  border-radius: 22px;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 12%),
+    0 -18px 50px rgb(0 0 0 / 45%);
+  transform-origin: 50% 0;
+}
+
+.l-ficha-servicios {
+  background: linear-gradient(150deg, #34302a, #201d19);
+}
+
+.l-ficha-editor {
+  background: linear-gradient(150deg, #e59a60, #b8672f);
+  color: #17110c;
+}
+
+.l-ficha-detalle {
+  background: linear-gradient(150deg, #f4eee3, #d9d0c0);
+  color: #191613;
+}
+
+.l-ficha-cotizaciones {
+  background: linear-gradient(150deg, #245b8e, #142f49);
+}
+
+.l-ficha-texto {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  max-width: 28rem;
+}
+
+.landing .l-ficha h3 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: clamp(2.1rem, 4.6vw, 4rem);
+  line-height: 0.92;
+  text-transform: uppercase;
+}
+
+.l-ficha-texto p {
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.l-ficha-escena {
+  position: relative;
+  min-height: 0;
+  perspective: 1100px;
+}
+
+/* El teléfono con la pantalla real, girado en 3D */
+.l-ficha-equipo {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: min(250px, 72%);
+  padding: 7px;
+  border-radius: 30px;
+  background: linear-gradient(135deg, #4a453e, #0d0c0b 40%);
+  box-shadow: -22px 30px 50px rgb(0 0 0 / 50%);
+  transform: translateX(-50%) rotateX(8deg) rotateY(var(--giro, -16deg)) rotateZ(2deg);
+}
+
+.l-ficha-equipo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 24px;
+}
+
+/* Pegadas una sobre otra mientras se hace scroll */
+.l-anim .l-ficha-hueco {
+  position: sticky;
+  top: 76px;
+  height: min(660px, calc(100svh - 108px));
+}
+
+.l-anim .l-ficha-hueco:nth-child(2) {
+  top: 88px;
+}
+
+.l-anim .l-ficha-hueco:nth-child(3) {
+  top: 100px;
+}
+
+.l-anim .l-ficha-hueco:nth-child(4) {
+  top: 112px;
+}
+
+.l-anim .l-ficha {
+  height: 100%;
+}
+
+.l-anim .l-pila-lista {
+  gap: 14vh;
+}
+
+/* ── Piso del taller en perspectiva (cierre) ───────── */
+.l-cierre-zona {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.l-piso {
+  position: absolute;
+  z-index: -1;
+  inset: auto -40% 0;
+  height: 62%;
+  perspective: 420px;
+  pointer-events: none;
+  mask-image: linear-gradient(transparent, #000 55%, transparent);
+}
+
+.l-piso span {
+  position: absolute;
+  inset: -60% 0 0;
+  background:
+    repeating-linear-gradient(90deg, rgb(216 137 79 / 34%) 0 1px, transparent 1px 72px),
+    repeating-linear-gradient(0deg, rgb(216 137 79 / 34%) 0 1px, transparent 1px 72px);
+  transform: rotateX(68deg);
+  transform-origin: 50% 100%;
+}
+
+/* ── La placa sube como un panel y cubre la tablilla ─ */
+.l-taller {
+  z-index: 2;
+  border-radius: 28px 28px 0 0;
+  background: linear-gradient(#2b2620, var(--carbon) 85%);
+  box-shadow:
+    inset 0 1px 0 rgb(216 137 79 / 55%),
+    0 -30px 70px rgb(0 0 0 / 60%);
+}
+
+.l-anim .l-tablilla {
+  height: 420vh; /* los últimos 100vh quedan debajo del panel */
+}
+
+.l-anim .l-taller {
+  margin-top: -100svh;
+}
+
+.landing .l-cierre .l-titular {
+  font-size: clamp(3.2rem, 7.4vw, 6.6rem);
+}
+
+/* ── Inclinación con el mouse (solo puntero fino) ──── */
+.l-inclina {
+  transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 250ms ease-out;
+}
+
+/* Botones: un destello recorre el principal */
+.landing .l-boton-primario {
+  position: relative;
+  overflow: hidden;
+}
+
+.landing .l-boton-primario::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: linear-gradient(100deg, transparent, rgb(216 137 79 / 45%), transparent);
+  transform: translateX(-120%) skewX(-18deg);
+  pointer-events: none;
+}
+
+.landing .l-boton-primario:hover::after {
+  transform: translateX(320%) skewX(-18deg);
+  transition: transform 600ms ease-out;
+}
+
+@media (min-width: 860px) {
+  .l-banda {
+    margin-top: -40px;
+  }
+
+  .l-pila {
+    padding: 120px 40px 140px;
+  }
+
+  .l-ficha {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 40px;
+    padding: 56px 56px 0;
+  }
+
+  .l-ficha-texto {
+    align-content: center;
+    padding-bottom: 56px;
+  }
+
+  .l-ficha-texto p {
+    font-size: 1.15rem;
+  }
+
+  .l-ficha-equipo {
+    top: 0;
+    width: min(300px, 70%);
+  }
+}

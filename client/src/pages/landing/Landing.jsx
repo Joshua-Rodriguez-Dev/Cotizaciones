@@ -1,9 +1,11 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from '../../components/Enlace.jsx';
 import { useSesion } from '../../sesion.jsx';
 import { prefiereMenosMovimiento } from '../../lib/movimiento.js';
 import { rutaCuadro } from './secuencia.js';
+import { Banda, Palabras, Pila } from './Extras.jsx';
 import './landing.css';
+import './extras.css';
 
 // Landing "Taller de noche" (docs/REDISENO.md). El HTML es completo y legible por sí solo:
 // las animaciones (animaciones.js: secuencia del motor + scroll) se cargan aparte y lo enriquecen.
@@ -139,16 +141,6 @@ function Preloader({ alSaltar }) {
   );
 }
 
-// Una palabra por <span> para revelarlas una a una (el espacio va fuera del span)
-function Palabras({ texto }) {
-  return texto.split(' ').map((palabra, i, todas) => (
-    <Fragment key={i}>
-      <span className="l-palabra">{palabra}</span>
-      {i < todas.length - 1 ? ' ' : null}
-    </Fragment>
-  ));
-}
-
 function Cta({ cierre = false }) {
   const { estado } = useSesion();
   const activa = estado === 'activa';
@@ -164,22 +156,13 @@ function Cta({ cierre = false }) {
   );
 }
 
-function Telefono({ titulo, children }) {
-  return (
-    <div className="l-telefono" aria-hidden="true">
-      <div className="l-telefono-barra">{titulo}</div>
-      <div className="l-telefono-pantalla">{children}</div>
-    </div>
-  );
-}
-
 function ImagenMotor({ cuadro, className, alt, prioridad = false }) {
   return (
     <img
       className={className}
       src={rutaCuadro('d', cuadro)}
-      srcSet={`${rutaCuadro('m', cuadro)} 900w, ${rutaCuadro('d', cuadro)} 1600w`}
-      sizes="100vw"
+      srcSet={`${rutaCuadro('m', cuadro)} 1000w, ${rutaCuadro('d', cuadro)} 1600w, ${rutaCuadro('x', cuadro)} 2400w`}
+      sizes="(max-width: 859px) 330px, min(100vw, 160vh)"
       width="1600"
       height="1000"
       alt={alt}
@@ -278,6 +261,8 @@ export default function Landing() {
           </div>
         </section>
 
+        <Banda />
+
         {/* Lista accesible de los servicios por pieza; en modo estático, junto al motor despiezado */}
         <section className="l-despiece" aria-labelledby="l-despiece-titulo">
           <ImagenMotor cuadro={ULTIMO_CUADRO} className="l-despiece-imagen" alt="El mismo motor despiezado: caja de conexiones, tapas, rotor, estator y ventilador" />
@@ -294,42 +279,7 @@ export default function Landing() {
           </ul>
         </section>
 
-        <section className="l-seccion" data-seccion="cotizacion" aria-labelledby="l-s-cot">
-          <div className="l-seccion-texto">
-            <h2 id="l-s-cot">De la llamada a la cotización.</h2>
-            <p>Eliges al cliente, agregas partidas del catálogo y ajustas cantidad o precio. El descuento y el IVA de 16 % se calculan mientras escribes.</p>
-          </div>
-          <Telefono titulo="Nueva cotización">
-            <ul className="l-lista">
-              <li>
-                <span>
-                  Mantenimiento preventivo a motor<small>2 × $1,850.00</small>
-                </span>
-                <strong>$3,700.00</strong>
-              </li>
-              <li>
-                <span>
-                  Mantenimiento a compresor de aire<small>1 × $2,550.00</small>
-                </span>
-                <strong>$2,550.00</strong>
-              </li>
-            </ul>
-            <dl className="l-totales">
-              <div>
-                <dt>Descuento 10 %</dt>
-                <dd>-$625.00</dd>
-              </div>
-              <div>
-                <dt>IVA 16 %</dt>
-                <dd>$900.00</dd>
-              </div>
-              <div className="l-totales-total">
-                <dt>Total</dt>
-                <dd data-total="652500">$6,525.00</dd>
-              </div>
-            </dl>
-          </Telefono>
-        </section>
+        <Pila />
 
         {/* Tablilla: la hoja impresa recibe los sellos Borrador → Enviada → Aceptada con el scroll */}
         <section className="l-tablilla" aria-labelledby="l-s-pdf">
@@ -338,8 +288,8 @@ export default function Landing() {
               <img
                 className="l-tablilla-fija"
                 src={rutaCuadro('d', animado ? 0 : ULTIMO_TABLILLA, 'tablilla')}
-                srcSet={`${rutaCuadro('m', animado ? 0 : ULTIMO_TABLILLA, 'tablilla')} 700w, ${rutaCuadro('d', animado ? 0 : ULTIMO_TABLILLA, 'tablilla')} 1200w`}
-                sizes="(min-width: 860px) 55vw, 100vw"
+                srcSet={`${rutaCuadro('m', animado ? 0 : ULTIMO_TABLILLA, 'tablilla')} 800w, ${rutaCuadro('d', animado ? 0 : ULTIMO_TABLILLA, 'tablilla')} 1200w, ${rutaCuadro('x', animado ? 0 : ULTIMO_TABLILLA, 'tablilla')} 1600w`}
+                sizes="(min-width: 860px) 55vw, 66vw"
                 width="1200"
                 height="1200"
                 alt="Tablilla con la cotización COT-2026-0009 impresa y los sellos Borrador, Enviada y Aceptada"
@@ -373,8 +323,8 @@ export default function Landing() {
           <img
             className="l-taller-fijo"
             src={rutaCuadro('d', CUADRO_HERRAMIENTAS, 'herramientas')}
-            srcSet={`${rutaCuadro('m', CUADRO_HERRAMIENTAS, 'herramientas')} 900w, ${rutaCuadro('d', CUADRO_HERRAMIENTAS, 'herramientas')} 1600w`}
-            sizes="100vw"
+            srcSet={`${rutaCuadro('m', CUADRO_HERRAMIENTAS, 'herramientas')} 900w, ${rutaCuadro('d', CUADRO_HERRAMIENTAS, 'herramientas')} 1600w, ${rutaCuadro('x', CUADRO_HERRAMIENTAS, 'herramientas')} 2400w`}
+            sizes="(max-width: 859px) 75vw, 100vw"
             width="1600"
             height="1000"
             alt=""
@@ -382,7 +332,8 @@ export default function Landing() {
             decoding="async"
           />
           <canvas className="l-taller-lienzo" aria-hidden="true" />
-          <div className="l-placa">
+          <div className="l-placa-giro">
+          <div className="l-placa l-inclina">
             <div className="l-placa-cabeza">
               <h2 id="l-s-stack">Hecho con</h2>
               <span>N.º de serie COT-2026</span>
@@ -397,11 +348,18 @@ export default function Landing() {
             </dl>
             <p className="l-placa-pie">Modelado y renderizado en Blender. Sin fotos de archivo.</p>
           </div>
+          </div>
         </section>
 
+        <div className="l-cierre-zona">
+          <div className="l-piso" aria-hidden="true">
+            <span />
+          </div>
         <section className="l-cierre" aria-labelledby="l-s-cierre">
           <div className="l-cierre-texto">
-            <h2 id="l-s-cierre">Listo para cotizar.</h2>
+            <h2 id="l-s-cierre" className="l-titular">
+              <Palabras texto="Listo para cotizar." clase="l-voltea" />
+            </h2>
             <p>El motor vuelve a armarse. Tu cotización, también en un minuto.</p>
             <Cta cierre />
           </div>
@@ -409,7 +367,9 @@ export default function Landing() {
             <ImagenMotor cuadro={0} className="l-cierre-fijo" alt="" />
             <canvas className="l-cierre-lienzo" aria-hidden="true" />
           </div>
-        </section>      </main>
+        </section>
+        </div>
+      </main>
 
       <footer className="l-pie">
         <div className="l-pie-marca">

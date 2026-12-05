@@ -6,12 +6,14 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
-import { crearSecuencia, rutasCuadros } from './secuencia.js';
+import { crearSecuencia, rutasCuadros, elegirVariante, TAMANOS } from './secuencia.js';
 import datos from './motor-puntos.json';
+import { iniciarTransiciones } from './transiciones.js';
 
 gsap.registerPlugin(ScrollTrigger);
+// En celular la barra de direcciones cambia el alto al desplazarse: no recalcular todo por eso
+ScrollTrigger.config({ ignoreMobileResize: true });
 
-const mxn = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
 const DURACION_MAX_INTRO = 2; // segundos (requisito: ≤ 2 s)
 
 // Avance del escenario (0..1) en el que aparece cada cota. La caja va al final: a mitad del recorrido\n// la cámara se acerca y la caja queda pegada al borde de arriba.
@@ -32,20 +34,22 @@ const DISPOSICION = {
 };
 
 export function iniciarAnimaciones({ raiz, conIntro, inicioIntro = performance.now(), alTerminarIntro }) {
-  // Cuadros de 900 px en pantallas chicas y de 1600 px en las grandes
-  const rutas = rutasCuadros(window.innerWidth * (window.devicePixelRatio || 1) > 1300 ? 'd' : 'm', datos.cuadros);
   const q = (sel) => raiz.querySelector(sel);
   const qa = (sel) => [...raiz.querySelectorAll(sel)];
   const ancho = () => window.innerWidth >= 860;
   const destructores = [];
 
-  // ── Secuencia del motor
+  // ── Secuencia del motor (tamaño de los cuadros según lo que dibuja el canvas)
+  const varianteMotor = elegirVariante('motor', Math.min(window.innerWidth, window.innerHeight * 1.6));
+  const rutas = rutasCuadros(varianteMotor, datos.cuadros);
+  const anchoMotor = TAMANOS.motor[varianteMotor];
+  const altoMotor = (anchoMotor * datos.alto) / datos.ancho;
   let alCargarIntro = null;
   const secuencia = crearSecuencia({
     canvas: q('.l-motor-lienzo'),
     rutas,
-    ancho: datos.ancho,
-    alto: datos.alto,
+    ancho: anchoMotor,
+    alto: altoMotor,
     alCargar: (n, total) => alCargarIntro?.(n, total),
   });
   let disparador = null;
@@ -135,7 +139,8 @@ export function iniciarAnimaciones({ raiz, conIntro, inicioIntro = performance.n
 
   const ctx = gsap.context(() => {
     // Estado inicial del hero (el titular ya está pintado en gris: cuenta para el LCP)
-    gsap.set('.l-palabra', { filter: 'blur(8px)', color: '#5d564d', y: 18 });
+    // El desenfoque solo en pantallas grandes: en celular cuesta cuadros
+    gsap.set('.l-palabra', { filter: ancho() ? 'blur(8px)' : 'none', color: '#5d564d', y: 18 });
     gsap.set(['.l-bajada', '.l-hero .l-cta'], { opacity: 0, y: 16 });
 
     // ── Escenario: el scroll recorre la secuencia completa
@@ -176,32 +181,14 @@ export function iniciarAnimaciones({ raiz, conIntro, inicioIntro = performance.n
       scrollTrigger: { trigger: '.l-escenario', start: 'top top', end: '60% top', scrub: true },
     });
 
-    // ── Secciones siguientes
-    qa('.l-seccion-texto').forEach((bloque) => entrar(bloque, { y: 40 }));
-    entrar('[data-seccion="cotizacion"] .l-telefono', { y: 80 });
-    escalonar('[data-seccion="cotizacion"] .l-lista li');
-
-    const total = q('[data-total]');
-    if (total) {
-      const valor = { v: 0 };
-      gsap.to(valor, {
-        v: Number(total.dataset.total),
-        ease: 'none',
-        onUpdate: () => {
-          total.textContent = mxn.format(Math.round(valor.v) / 100);
-        },
-        scrollTrigger: { trigger: total, start: 'top 85%', end: 'top 45%', scrub: true },
-      });
-    }
-
     // ── Tablilla: la secuencia avanza con el scroll; el texto pasa del PDF a los estados
-    const tablilla = reproductor({ seccion: '.l-tablilla', objeto: 'tablilla', total: 72, ancho: 1200, alto: 1200, fundir: false });
+    const tablilla = reproductor({ seccion: '.l-tablilla', objeto: 'tablilla', total: 72, aspecto: 1 });
     const sellos = qa('.l-sello');
     if (tablilla) {
       ScrollTrigger.create({
         trigger: '.l-tablilla',
         start: 'top top',
-        end: 'bottom bottom',
+        end: 'bottom 200%', // un viewport antes del final: ahí empieza a subir el panel
         scrub: true,
         onUpdate: ({ progress: p }) => {
           tablilla.mostrar(p * 71);
@@ -212,7 +199,7 @@ export function iniciarAnimaciones({ raiz, conIntro, inicioIntro = performance.n
     }
 
     // ── Herramientas: giran despacio mientras la sección cruza la pantalla
-    const herramientas = reproductor({ seccion: '.l-taller', objeto: 'herramientas', total: 48, ancho: 1600, alto: 1000, ajuste: 'cubrir', fundir: false });
+    const herramientas = reproductor({ seccion: '.l-taller', objeto: 'herramientas', total: 48, aspecto: 1.6, ajuste: 'cubrir' });
     if (herramientas) {
       ScrollTrigger.create({
         trigger: '.l-taller',
@@ -222,14 +209,9 @@ export function iniciarAnimaciones({ raiz, conIntro, inicioIntro = performance.n
         onUpdate: ({ progress }) => herramientas.mostrar(progress * 47),
       });
     }
-    gsap.fromTo(
-      '.l-placa',
-      { rotateX: 16, y: 60, transformPerspective: 1100 },
-      { rotateX: 0, y: 0, ease: 'none', scrollTrigger: { trigger: '.l-taller', start: 'top 85%', end: 'center 55%', scrub: true } },
-    );
 
     // ── Cierre: el motor se vuelve a armar (mismos cuadros del escenario, al revés)
-    const cierre = reproductor({ seccion: '.l-cierre', objeto: 'motor', total: datos.cuadros, ancho: datos.ancho, alto: datos.alto, rutasPropias: rutas });
+    const cierre = reproductor({ seccion: '.l-cierre', objeto: 'motor', total: datos.cuadros, aspecto: 1.6, variante: varianteMotor });
     if (cierre) {
       cierre.mostrar(datos.cuadros - 1);
       ScrollTrigger.create({
@@ -240,19 +222,22 @@ export function iniciarAnimaciones({ raiz, conIntro, inicioIntro = performance.n
         onUpdate: ({ progress }) => cierre.mostrar((1 - progress) * (datos.cuadros - 1)),
       });
     }
-    entrar('.l-cierre-texto', { y: 50 });  }, raiz);
+    destructores.push(iniciarTransiciones(raiz));
+  }, raiz);
 
   // Reproductor que descarga sus cuadros solo cuando su sección está a ~2 pantallas de distancia
-  function reproductor({ seccion, objeto, total, ancho: an, alto: al, ajuste, fundir, rutasPropias }) {
+  function reproductor({ seccion, objeto, total, aspecto, ajuste, variante: fija }) {
     const el = q(seccion);
     const canvas = el?.querySelector('canvas');
     if (!canvas) return null;
-    const variante = window.innerWidth * (window.devicePixelRatio || 1) > 1100 ? 'd' : 'm';
+    const { clientWidth: w, clientHeight: h } = canvas;
+    const variante = fija ?? elegirVariante(objeto, ajuste === 'cubrir' ? Math.max(w, h * aspecto) : Math.min(w, h * aspecto));
+    const an = TAMANOS[objeto][variante];
     let sec = null;
     let pendiente = 0;
     const crear = () => {
       if (sec) return;
-      sec = crearSecuencia({ canvas, rutas: rutasPropias ?? rutasCuadros(variante, total, objeto), ancho: an, alto: al, ajuste, fundir });
+      sec = crearSecuencia({ canvas, rutas: rutasCuadros(variante, total, objeto), ancho: an, alto: an / aspecto, ajuste });
       sec.listo.then(() => el.classList.add('l-cargada'));
       sec.mostrar(pendiente);
       destructores.push(() => sec.destruir());
@@ -267,20 +252,11 @@ export function iniciarAnimaciones({ raiz, conIntro, inicioIntro = performance.n
     };
   }
 
-  function entrar(objetivo, desde) {
-    gsap.from(objetivo, { ...desde, opacity: 0, duration: 0.9, ease: 'power3.out', scrollTrigger: { trigger: objetivo, start: 'top 88%', once: true } });
-  }
-  function escalonar(selector) {
-    const elementos = qa(selector);
-    if (!elementos.length) return;
-    gsap.from(elementos, { opacity: 0, y: 24, duration: 0.6, ease: 'power3.out', stagger: 0.08, scrollTrigger: { trigger: elementos[0], start: 'top 90%', once: true } });
-  }
-
   function revelarHero() {
     ctx.add(() => {
       gsap
         .timeline()
-        .to('.l-palabra', { filter: 'blur(0px)', color: '#ece5d9', y: 0, duration: 0.9, ease: 'power3.out', stagger: 0.08 })
+        .to('.l-palabra', { filter: ancho() ? 'blur(0px)' : 'none', color: '#ece5d9', y: 0, duration: 0.9, ease: 'power3.out', stagger: 0.08 })
         .to(['.l-bajada', '.l-hero .l-cta'], { opacity: 1, y: 0, duration: 0.6, ease: 'power2.out', stagger: 0.08 }, '-=0.5');
     });
   }
