@@ -1,17 +1,54 @@
-/* Cotizador: estilos móvil primero. Un color de acento (el mismo del PDF) y grises neutros. */
+/* Cotizador: estilos móvil primero. Paleta "Acero nocturno" (docs/REDISENO.md §2.2). */
+
+@font-face {
+  font-family: 'Jost';
+  src: url('./fuentes/jost-latin.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Inter';
+  src: url('./fuentes/inter-latin.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
 
 :root {
-  --acento: #1f4e79;
+  /* Noche (landing, login) */
+  --noche-950: #06090d;
+  --noche-900: #0d1621;
+  --noche-800: #16222f;
+  --texto-claro: #f4f7fa;
+  --texto-tenue-noche: #9db3c7;
+  --acero-300: #7fa3c2;
+  --chispa: #5cc8ff;
+  --cobre: #d08a52;
+  --niebla-200: #b4c7d8;
+
+  /* App clara */
+  --acero-700: #1f4e79;
+  --acero-500: #2d628c;
+  --cobre-700: #9a5a2b;
+
+  --acento: var(--acero-700);
   --acento-fuerte: #173b5c;
-  --acento-suave: #e8eff6;
-  --texto: #1a1a1a;
-  --texto-tenue: #5b6470;
-  --borde: #d6dce3;
-  --fondo: #f3f5f8;
+  --acento-suave: #e6eef5;
+  --texto: #0e1620;
+  --texto-tenue: #4a5a6a;
+  --borde: #d3dde6;
+  --fondo: #eef3f7;
   --superficie: #ffffff;
   --peligro: #b42318;
   --peligro-suave: #fdecea;
   --aviso-suave: #fff6e0;
+
+  --fuente-display: 'Jost', 'Century Gothic', 'Futura', system-ui, sans-serif;
+  --fuente-texto: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --curva-entrada: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --curva-salida: cubic-bezier(0.4, 0, 1, 1);
 
   /* Estados (contraste AA sobre su fondo) */
   --borrador-texto: #4a5361;
@@ -28,7 +65,8 @@
   --alto-nav: 64px;
   --ancho-max: 720px;
 
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-family: var(--fuente-texto);
+  font-feature-settings: 'cv11', 'tnum' 0;
   line-height: 1.45;
   color: var(--texto);
   -webkit-text-size-adjust: 100%;
@@ -90,8 +128,11 @@ a {
 }
 
 .encabezado-titulo {
-  font-weight: 700;
+  font-family: var(--fuente-display);
+  font-weight: 600;
   font-size: 1.05rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .etiqueta-demo {
@@ -173,7 +214,10 @@ a {
 }
 
 .titulo-pagina h1 {
-  font-size: 1.4rem;
+  font-family: var(--fuente-display);
+  font-size: 1.55rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
 }
 
 .texto-tenue {
@@ -604,9 +648,15 @@ a {
 .login {
   display: grid;
   place-items: center;
+  align-content: center;
+  gap: 16px;
   min-height: 100dvh;
   padding: 16px;
-  background: linear-gradient(180deg, var(--acento) 0 34%, var(--fondo) 34%);
+  /* Noche con líneas de campo diagonales (eco del hero de la landing) */
+  background:
+    repeating-linear-gradient(115deg, transparent 0 46px, rgb(92 200 255 / 7%) 46px 47px),
+    radial-gradient(120% 80% at 50% 0%, var(--noche-900), var(--noche-950));
+  color: var(--texto);
 }
 
 .login-tarjeta {
@@ -633,7 +683,17 @@ a {
 }
 
 .login-marca h1 {
-  font-size: 1.5rem;
+  font-family: var(--fuente-display);
+  font-size: 1.6rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.login-volver {
+  justify-self: center;
+  color: var(--texto-tenue-noche);
+  font-size: 0.9rem;
 }
 
 .login-marca p,
@@ -886,6 +946,309 @@ fieldset.formulario legend {
 .boton-peligro {
   background: var(--peligro);
   color: #fff;
+}
+
+/* ── Microanimaciones de la app (docs/REDISENO.md §5.2) ── */
+
+/* Texto solo para lectores de pantalla */
+.sr-solo {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Tarjetas de listas en cascada (máx. 10 escalones de 35 ms) */
+.lista > li {
+  animation: entra-tarjeta 240ms var(--curva-entrada) both;
+  animation-delay: calc(min(var(--i, 0), 10) * 35ms);
+}
+
+.lista.esqueleto > li {
+  animation: none;
+}
+
+@keyframes entra-tarjeta {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* Chips: el fondo activo se desliza al chip elegido */
+.chips {
+  position: relative;
+}
+
+.chips-indicador {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 36px;
+  border-radius: 999px;
+  background: var(--acento);
+  transition:
+    transform 220ms var(--curva-entrada),
+    width 220ms var(--curva-entrada);
+}
+
+.chips .chip {
+  position: relative; /* por encima del indicador */
+  transition: color 220ms;
+}
+
+.chips .chip-activo {
+  background: transparent;
+  border-color: transparent;
+}
+
+/* Partidas del editor: entran desde arriba; al quitarlas se colapsan (Web Animations, en JS) */
+.partida {
+  animation: entra-partida 220ms var(--curva-entrada) both;
+}
+
+@keyframes entra-partida {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+}
+
+/* Badge que acaba de cambiar de estado: destello + rebote */
+.badge-cambio {
+  animation: badge-cambio 300ms var(--curva-entrada);
+}
+
+@keyframes badge-cambio {
+  0% {
+    transform: scale(0.7);
+    box-shadow: 0 0 0 0 currentColor;
+  }
+  60% {
+    transform: scale(1.12);
+    box-shadow: 0 0 0 6px transparent;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Botones: se hunden al presionar; los primarios tienen un brillo al pasar el puntero */
+.boton {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 100ms var(--curva-entrada),
+    background-color 150ms;
+}
+
+.boton:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) {
+  .boton-primario::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 22%) 50%, transparent 65%);
+    transform: translateX(-120%);
+    pointer-events: none;
+  }
+
+  .boton-primario:hover:not(:disabled)::after {
+    transform: translateX(120%);
+    transition: transform 600ms var(--curva-entrada);
+  }
+}
+
+/* Errores: el campo se sacude 4 px una vez */
+.campo-con-error input,
+.campo-con-error select,
+.campo-con-error textarea,
+.campo-con-error .entrada-moneda {
+  animation: sacudir 300ms var(--curva-entrada);
+}
+
+.aviso-error {
+  animation: sacudir 300ms var(--curva-entrada);
+}
+
+@keyframes sacudir {
+  20%,
+  60% {
+    transform: translateX(-4px);
+  }
+  40%,
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+/* Login: la tarjeta sube y aparece; el logo "enciende" */
+.login-tarjeta {
+  animation: sube-aparece 400ms var(--curva-entrada) both;
+}
+
+.login .logo-grande {
+  animation: enciende 700ms 150ms var(--curva-entrada) both;
+}
+
+@keyframes sube-aparece {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@keyframes enciende {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+    box-shadow: 0 0 0 0 rgb(92 200 255 / 0%);
+  }
+  60% {
+    box-shadow: 0 0 24px 4px rgb(92 200 255 / 45%);
+  }
+}
+
+/* Barra del total del editor: se eleva al aparecer */
+.barra-total {
+  animation: barra-sube 240ms 80ms var(--curva-entrada) both;
+}
+
+@keyframes barra-sube {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+/* ── Skeletons ────────────────────────────────────────── */
+
+.esqueleto .tarjeta,
+.esqueleto.tarjeta {
+  gap: 8px;
+}
+
+.esq-linea {
+  display: block;
+  height: 1.05em; /* casi una línea de texto (line-height 1.45 + gap compensan) */
+  margin-block: 0.2em;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #e3eaf1 0%, #eef3f7 45%, #e3eaf1 90%);
+  background-size: 300% 100%;
+  animation: brillo-esqueleto 1.4s linear infinite;
+}
+
+.esq-chica {
+  height: 0.9em;
+}
+
+.esq-pastilla {
+  height: 1.45em;
+  margin-block: 0;
+  border-radius: 999px;
+}
+
+.esq-boton-tel {
+  margin-top: 4px;
+}
+
+.esq-bloque {
+  display: grid;
+  gap: 6px;
+}
+
+.esq-partida {
+  padding: 10px 0;
+}
+
+@keyframes brillo-esqueleto {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* ── Transiciones entre pantallas (View Transitions API) ── */
+/* El encabezado y la navegación tienen su propio grupo y no se animan:
+   solo el contenido entra y sale. Sin soporte del navegador, el cambio es instantáneo. */
+
+.encabezado {
+  view-transition-name: encabezado;
+}
+
+.navegacion {
+  view-transition-name: navegacion;
+}
+
+::view-transition-group(encabezado),
+::view-transition-group(navegacion),
+::view-transition-old(encabezado),
+::view-transition-new(encabezado),
+::view-transition-old(navegacion),
+::view-transition-new(navegacion) {
+  animation: none;
+}
+
+::view-transition-old(root) {
+  animation: 140ms var(--curva-salida) both vista-sale;
+}
+
+::view-transition-new(root) {
+  animation: 220ms var(--curva-entrada) both vista-entra;
+}
+
+@keyframes vista-sale {
+  to {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes vista-entra {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+/* El folio viaja de la tarjeta al título del detalle (y de regreso) */
+::view-transition-group(*) {
+  animation-duration: 260ms;
+  animation-timing-function: var(--curva-entrada);
+}
+
+/* Reducir movimiento: sin animaciones ni transiciones en la app (la landing tiene su propio modo).
+   Los skeletons quedan estáticos. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 1ms !important;
+  }
+
+  .app *,
+  .app *::before,
+  .app *::after,
+  .login *,
+  .login *::before,
+  .login *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* Mientras llega el chunk de la landing: fondo noche, sin salto de color */
+.landing-cargando {
+  min-height: 100dvh;
+  background: var(--noche-950);
 }
 
 /* ── Pantallas más anchas ───────────────────────────────── */

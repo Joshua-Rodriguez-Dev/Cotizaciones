@@ -1,4 +1,5 @@
-import { NavLink, Outlet } from 'react-router';
+import { Outlet } from 'react-router';
+import { NavLink } from './Enlace.jsx';
 import { useSesion } from '../sesion.jsx';
 
 const icono = {
@@ -42,7 +43,7 @@ export default function Layout() {
 
       <nav className="navegacion" aria-label="Secciones">
         {pestanas.map((p) => (
-          <NavLink key={p.a} to={p.a} className="navegacion-enlace">
+          <NavLink viewTransition key={p.a} to={p.a} className="navegacion-enlace">
             <Icono d={p.d} />
             <span>{p.texto}</span>
           </NavLink>

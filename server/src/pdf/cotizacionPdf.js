@@ -6,7 +6,9 @@ import PDFDocument from 'pdfkit';
 import { empresa } from '../empresa.js';
 import { ETIQUETAS } from '../lib/estados.js';
 
+// Paleta "Acero nocturno" (docs/REDISENO.md §2.2): acero de marca + acento cobre.
 const ACENTO = '#1F4E79';
+const COBRE = '#9A5A2B';
 const TEXTO = '#1A1A1A';
 const GRIS = '#555555';
 const LINEA = '#D0D7DE';
@@ -87,10 +89,11 @@ function dibujar(doc, c) {
 
   let y = Math.max(finIzq, doc.y) + 12;
   doc.moveTo(izq, y).lineTo(izq + ancho, y).lineWidth(1.5).strokeColor(ACENTO).stroke();
-  y += 12;
+  doc.moveTo(izq, y + 3).lineTo(izq + 72, y + 3).lineWidth(1.5).strokeColor(COBRE).stroke(); // acento cobre
+  y += 14;
 
   // ── Cliente
-  doc.fillColor(ACENTO).font('Helvetica-Bold').fontSize(9).text('CLIENTE', izq, y);
+  doc.fillColor(COBRE).font('Helvetica-Bold').fontSize(9).text('CLIENTE', izq, y);
   doc.fillColor(TEXTO).fontSize(11).text(c.cliente.nombre, { width: ancho });
   doc.font('Helvetica').fontSize(9).fillColor(GRIS);
   const lineasCliente = [
@@ -171,7 +174,7 @@ function dibujar(doc, c) {
   doc.font('Helvetica').fontSize(9);
   const altoNotas = 16 + condiciones.reduce((suma, t) => suma + doc.heightOfString(t, { width: ancho }) + 2, 0);
   if (y + altoNotas > limite()) y = nuevaPagina();
-  doc.fillColor(ACENTO).font('Helvetica-Bold').fontSize(9).text('NOTAS Y CONDICIONES', izq, y);
+  doc.fillColor(COBRE).font('Helvetica-Bold').fontSize(9).text('NOTAS Y CONDICIONES', izq, y);
   doc.moveDown(0.3).fillColor(GRIS).font('Helvetica');
   for (const t of condiciones) doc.text(t, { width: ancho, paragraphGap: 2 });
 

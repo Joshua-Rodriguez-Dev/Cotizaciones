@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useLocation } from 'react-router';
+import { Link } from '../components/Enlace.jsx';
 import { api } from '../api.js';
 import { useSesion } from '../sesion.jsx';
 
@@ -48,7 +49,7 @@ export default function Login() {
   }
 
   return (
-    <div className="login">
+    <main className="login">
       <div className="login-tarjeta">
         <div className="login-marca">
           <span className="logo logo-grande" aria-hidden="true">C</span>
@@ -106,6 +107,9 @@ export default function Login() {
           Demo de portafolio. Todos los negocios, personas, teléfonos y precios son <strong>ficticios</strong>.
         </p>
       </div>
-    </div>
+      <Link viewTransition to="/" className="login-volver">
+        ← Volver al inicio
+      </Link>
+    </main>
   );
 }

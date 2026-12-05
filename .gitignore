@@ -16,3 +16,7 @@ coverage/
 *.log
 .DS_Store
 Thumbs.db
+
+# Renders intermedios de Blender (los WebP finales viven en client/public/motor/)
+scripts/blender/salida/
+scripts/blender/__pycache__/

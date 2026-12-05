@@ -1,11 +1,15 @@
 import { useCallback } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
+import { Link } from '../components/Enlace.jsx';
 import { api } from '../api.js';
 import { useCarga } from '../lib/useCarga.js';
 import { dinero, fecha } from '../lib/formato.js';
 import Buscador from '../components/Buscador.jsx';
 import EstadoBadge, { ETIQUETAS_ESTADO } from '../components/EstadoBadge.jsx';
-import { Cargando, ErrorCarga, Vacio } from '../components/Estados.jsx';
+import { ErrorCarga, Vacio } from '../components/Estados.jsx';
+import { EsqueletoLista } from '../components/Esqueleto.jsx';
+import Chips from '../components/Chips.jsx';
+import { useEsperaVisible } from '../lib/espera.js';
 
 const FILTROS = [['', 'Todas'], ...Object.entries(ETIQUETAS_ESTADO)];
 
@@ -39,55 +43,47 @@ export default function Cotizaciones() {
   }, [q, estado]);
 
   const hayFiltros = Boolean(q || estado);
+  const esqueleto = useEsperaVisible(cargando && !datos);
 
   return (
     <section>
       <div className="titulo-pagina">
         <h1>Cotizaciones</h1>
-        <Link to="/cotizaciones/nueva" className="boton boton-primario">
+        <Link viewTransition to="/cotizaciones/nueva" className="boton boton-primario">
           + Nueva
         </Link>
       </div>
 
       <Buscador valor={q} alCambiar={alBuscar} placeholder="Buscar por folio o cliente" />
 
-      <div className="chips" role="group" aria-label="Filtrar por estado">
-        {FILTROS.map(([valor, texto]) => (
-          <button
-            key={valor || 'todas'}
-            type="button"
-            className={`chip${estado === valor ? ' chip-activo' : ''}`}
-            aria-pressed={estado === valor}
-            onClick={() => cambiar('estado', valor)}
-          >
-            {texto}
-          </button>
-        ))}
-      </div>
+      <Chips opciones={FILTROS} valor={estado} alCambiar={(v) => cambiar('estado', v)} etiqueta="Filtrar por estado" />
 
-      {cargando && !datos && <Cargando />}
+      {esqueleto && <EsqueletoLista variante="cotizacion" />}
       {error && <ErrorCarga error={error} reintentar={recargar} />}
-      {datos && datos.length === 0 && (
+      {!esqueleto && datos && datos.length === 0 && (
         <Vacio texto={hayFiltros ? 'No hay cotizaciones con esos filtros.' : 'Todavía no hay cotizaciones.'}>
           {hayFiltros ? (
             <button type="button" className="boton boton-secundario" onClick={() => setParametros({}, { replace: true })}>
               Quitar filtros
             </button>
           ) : (
-            <Link to="/cotizaciones/nueva" className="boton boton-primario">
+            <Link viewTransition to="/cotizaciones/nueva" className="boton boton-primario">
               Crear la primera
             </Link>
           )}
         </Vacio>
       )}
 
-      {datos && datos.length > 0 && (
+      {!esqueleto && datos && datos.length > 0 && (
         <ul className={`lista${cargando ? ' lista-actualizando' : ''}`}>
-          {datos.map((c) => (
-            <li key={c.id}>
-              <Link to={`/cotizaciones/${c.id}`} className="tarjeta tarjeta-enlace">
+          {datos.map((c, i) => (
+            <li key={c.id} style={{ '--i': i }}>
+              <Link viewTransition to={`/cotizaciones/${c.id}`} className="tarjeta tarjeta-enlace">
                 <div className="tarjeta-fila">
-                  <span className="folio">{c.folio}</span>
+                  {/* Mismo nombre que el título del detalle: el folio "viaja" entre pantallas */}
+                  <span className="folio" style={{ viewTransitionName: `folio-${c.id}` }}>
+                    {c.folio}
+                  </span>
                   <EstadoBadge estado={c.estado} />
                 </div>
                 <p className="tarjeta-titulo">{c.cliente.nombre}</p>

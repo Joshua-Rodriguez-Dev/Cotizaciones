@@ -1,10 +1,13 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
+import { Link } from '../components/Enlace.jsx';
 import { api } from '../api.js';
 import { useCarga } from '../lib/useCarga.js';
 import { dinero, fecha, hoyMx } from '../lib/formato.js';
 import EstadoBadge, { ETIQUETAS_ESTADO } from '../components/EstadoBadge.jsx';
-import { Cargando, ErrorCarga } from '../components/Estados.jsx';
+import { ErrorCarga } from '../components/Estados.jsx';
+import { EsqueletoDetalle } from '../components/Esqueleto.jsx';
+import { useEsperaVisible } from '../lib/espera.js';
 
 // Acciones según el estado (mismas transiciones que server/src/lib/estados.js).
 const ACCIONES = {
@@ -25,6 +28,9 @@ export default function CotizacionDetalle() {
   const { cargando, datos: c, error, recargar } = useCarga(() => api(`/cotizaciones/${id}`), [id]);
   const [ocupado, setOcupado] = useState('');
   const [mensaje, setMensaje] = useState('');
+  const esqueleto = useEsperaVisible(cargando && !c);
+  // Estado recién elegido con los botones: su badge se anima al aparecer (no al abrir la pantalla)
+  const [recienCambiado, setRecienCambiado] = useState(null);
 
   async function cambiarEstado(accion) {
     if (accion.confirmar && !window.confirm(accion.confirmar)) return;
@@ -32,6 +38,7 @@ export default function CotizacionDetalle() {
     setMensaje('');
     try {
       await api(`/cotizaciones/${id}/estado`, { metodo: 'PATCH', cuerpo: { estado: accion.estado } });
+      setRecienCambiado(accion.estado);
       recargar();
     } catch (err) {
       setMensaje(err.message);
@@ -61,7 +68,8 @@ export default function CotizacionDetalle() {
     }
   }
 
-  if (cargando && !c) return <Cargando />;
+  if (esqueleto) return <EsqueletoDetalle />;
+  if (cargando && !c) return null; // cargas rápidas: sin parpadeo de skeleton
   if (error && !c) return <ErrorCarga error={error} reintentar={recargar} />;
 
   const vencida = c.estado === 'ENVIADA' && c.vigenteHasta < hoyMx();
@@ -69,19 +77,21 @@ export default function CotizacionDetalle() {
 
   return (
     <section className="pila">
-      <Link to="/cotizaciones" className="enlace-atras">
+      <Link viewTransition to="/cotizaciones" className="enlace-atras">
         ← Cotizaciones
       </Link>
 
       <div className="titulo-pagina titulo-detalle">
         <div>
-          <h1 className="folio-grande">{c.folio}</h1>
+          <h1 className="folio-grande" style={{ viewTransitionName: `folio-${c.id}` }}>
+            {c.folio}
+          </h1>
           <p className="texto-tenue">
             {fecha(c.fecha)} · vigente hasta {fecha(c.vigenteHasta)}
             {vencida && <span className="badge badge-rechazada badge-espacio">Vencida</span>}
           </p>
         </div>
-        <EstadoBadge estado={c.estado} />
+        <EstadoBadge key={c.estado} estado={c.estado} animar={recienCambiado === c.estado} />
       </div>
 
       <div className="tarjeta">
@@ -151,7 +161,7 @@ export default function CotizacionDetalle() {
           {ocupado === 'pdf' ? 'Generando PDF…' : 'Descargar PDF'}
         </button>
         {c.estado === 'BORRADOR' && (
-          <Link to={`/cotizaciones/${c.id}/editar`} className="boton boton-secundario boton-bloque">
+          <Link viewTransition to={`/cotizaciones/${c.id}/editar`} className="boton boton-secundario boton-bloque">
             Editar
           </Link>
         )}

@@ -5,6 +5,9 @@ export const ETIQUETAS_ESTADO = {
   RECHAZADA: 'Rechazada',
 };
 
-export default function EstadoBadge({ estado }) {
-  return <span className={`badge badge-${estado.toLowerCase()}`}>{ETIQUETAS_ESTADO[estado]}</span>;
+// `animar`: destello y leve rebote cuando el estado acaba de cambiar.
+export default function EstadoBadge({ estado, animar = false }) {
+  return (
+    <span className={`badge badge-${estado.toLowerCase()}${animar ? ' badge-cambio' : ''}`}>{ETIQUETAS_ESTADO[estado]}</span>
+  );
 }

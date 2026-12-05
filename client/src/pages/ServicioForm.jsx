@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useParams } from 'react-router';
+import { Link, useNavegar } from '../components/Enlace.jsx';
 import { api } from '../api.js';
 import { centavosAPesos, pesosACentavos } from '../lib/formato.js';
 import Campo from '../components/Campo.jsx';
-import { Cargando, ErrorCarga } from '../components/Estados.jsx';
+import { ErrorCarga } from '../components/Estados.jsx';
+import { EsqueletoFormulario } from '../components/Esqueleto.jsx';
+import { useEsperaVisible } from '../lib/espera.js';
 
 const UNIDADES = ['servicio', 'hora', 'pieza', 'metro', 'lote'];
 const VACIO = { nombre: '', descripcion: '', unidad: 'servicio', precio: '', activo: true };
@@ -11,7 +14,7 @@ const VACIO = { nombre: '', descripcion: '', unidad: 'servicio', precio: '', act
 export default function ServicioForm() {
   const { id } = useParams();
   const esEdicion = Boolean(id);
-  const navegar = useNavigate();
+  const navegar = useNavegar();
 
   const [valores, setValores] = useState(VACIO);
   const [cargando, setCargando] = useState(esEdicion);
@@ -19,6 +22,7 @@ export default function ServicioForm() {
   const [errores, setErrores] = useState({});
   const [mensaje, setMensaje] = useState('');
   const [guardando, setGuardando] = useState(false);
+  const esqueleto = useEsperaVisible(cargando);
 
   useEffect(() => {
     if (!esEdicion) return;
@@ -72,7 +76,7 @@ export default function ServicioForm() {
           activo: valores.activo,
         },
       });
-      navegar('/servicios');
+      navegar('/servicios', { viewTransition: true });
     } catch (err) {
       setErrores(err.campos || {});
       setMensaje(err.message);
@@ -80,7 +84,8 @@ export default function ServicioForm() {
     }
   }
 
-  if (cargando) return <Cargando />;
+  if (esqueleto) return <EsqueletoFormulario campos={4} />;
+  if (cargando) return null; // cargas rápidas: sin parpadeo de skeleton
   if (errorCarga) return <ErrorCarga error={errorCarga} />;
 
   return (
@@ -129,7 +134,7 @@ export default function ServicioForm() {
         )}
 
         <div className="acciones-formulario">
-          <Link to="/servicios" className="boton boton-secundario">
+          <Link viewTransition to="/servicios" className="boton boton-secundario">
             Cancelar
           </Link>
           <button type="submit" className="boton boton-primario" disabled={guardando}>

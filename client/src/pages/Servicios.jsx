@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link } from '../components/Enlace.jsx';
 import { api } from '../api.js';
 import { useCarga } from '../lib/useCarga.js';
 import { dinero } from '../lib/formato.js';
 import Buscador from '../components/Buscador.jsx';
-import { Cargando, ErrorCarga, Vacio } from '../components/Estados.jsx';
+import { ErrorCarga, Vacio } from '../components/Estados.jsx';
+import { EsqueletoLista } from '../components/Esqueleto.jsx';
+import { useEsperaVisible } from '../lib/espera.js';
 
 export default function Servicios() {
   const [q, setQ] = useState('');
@@ -17,11 +19,13 @@ export default function Servicios() {
     return api(`/servicios?${consulta}`);
   }, [q, verInactivos]);
 
+  const esqueleto = useEsperaVisible(cargando && !datos);
+
   return (
     <section>
       <div className="titulo-pagina">
         <h1>Servicios</h1>
-        <Link to="/servicios/nuevo" className="boton boton-primario">
+        <Link viewTransition to="/servicios/nuevo" className="boton boton-primario">
           + Nuevo
         </Link>
       </div>
@@ -33,17 +37,17 @@ export default function Servicios() {
         <span>Mostrar inactivos</span>
       </label>
 
-      {cargando && !datos && <Cargando />}
+      {esqueleto && <EsqueletoLista variante="servicio" />}
       {error && <ErrorCarga error={error} reintentar={recargar} />}
-      {datos && datos.length === 0 && (
+      {!esqueleto && datos && datos.length === 0 && (
         <Vacio texto={q ? 'Ningún servicio coincide con la búsqueda.' : 'Todavía no hay servicios.'} />
       )}
 
-      {datos && datos.length > 0 && (
+      {!esqueleto && datos && datos.length > 0 && (
         <ul className={`lista${cargando ? ' lista-actualizando' : ''}`}>
-          {datos.map((s) => (
-            <li key={s.id}>
-              <Link to={`/servicios/${s.id}/editar`} className={`tarjeta tarjeta-enlace${s.activo ? '' : ' tarjeta-inactiva'}`}>
+          {datos.map((s, i) => (
+            <li key={s.id} style={{ '--i': i }}>
+              <Link viewTransition to={`/servicios/${s.id}/editar`} className={`tarjeta tarjeta-enlace${s.activo ? '' : ' tarjeta-inactiva'}`}>
                 <p className="tarjeta-titulo">{s.nombre}</p>
                 <div className="tarjeta-fila">
                   <span className="texto-tenue">

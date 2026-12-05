@@ -1,11 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useParams } from 'react-router';
+import { Link, useNavegar } from '../components/Enlace.jsx';
 import { api } from '../api.js';
 import { calcularTotales } from '../lib/totales.js';
 import { centavosAPesos, dinero, leerCantidad, pesosACentavos } from '../lib/formato.js';
 import Campo from '../components/Campo.jsx';
 import EstadoBadge from '../components/EstadoBadge.jsx';
-import { Cargando, ErrorCarga, Vacio } from '../components/Estados.jsx';
+import { ErrorCarga, Vacio } from '../components/Estados.jsx';
+import { EsqueletoFormulario } from '../components/Esqueleto.jsx';
+import Monto from '../components/Monto.jsx';
+import { useEsperaVisible } from '../lib/espera.js';
+import { prefiereMenosMovimiento } from '../lib/movimiento.js';
 
 // Clave local para que React identifique cada partida aunque se quiten de en medio.
 let ultimaClave = 0;
@@ -21,7 +26,7 @@ function leerEntero(texto, min, max) {
 export default function CotizacionEditor() {
   const { id } = useParams();
   const esEdicion = Boolean(id);
-  const navegar = useNavigate();
+  const navegar = useNavegar();
 
   const [carga, setCarga] = useState({ cargando: true, error: null, bloqueada: null });
   const [clientes, setClientes] = useState([]);
@@ -37,6 +42,7 @@ export default function CotizacionEditor() {
 
   const [errores, setErrores] = useState({});
   const [mensaje, setMensaje] = useState('');
+  const esqueleto = useEsperaVisible(carga.cargando);
   const [guardando, setGuardando] = useState(false);
 
   useEffect(() => {
@@ -113,9 +119,28 @@ export default function CotizacionEditor() {
   };
 
   // Al quitar una partida, los errores por índice ya no corresponden: se limpian.
+  // La tarjeta se colapsa y desvanece (180 ms) y luego sale del estado.
   function quitarPartida(clave) {
-    setPartidas((lista) => lista.filter((p) => p.clave !== clave));
-    setErrores({});
+    const quitar = () => {
+      setPartidas((lista) => lista.filter((p) => p.clave !== clave));
+      setErrores({});
+    };
+    const elemento = document.querySelector(`[data-clave="${clave}"]`);
+    if (!elemento?.animate || prefiereMenosMovimiento()) {
+      quitar();
+      return;
+    }
+    const alto = elemento.offsetHeight;
+    elemento.style.overflow = 'hidden'; // solo mientras se colapsa (no recortar el foco antes)
+    elemento
+      .animate(
+        [
+          { height: `${alto}px`, opacity: 1, transform: 'translateX(0)' },
+          { height: '0px', opacity: 0, transform: 'translateX(24px)', paddingTop: '0px', paddingBottom: '0px', borderWidth: '0px' },
+        ],
+        { duration: 180, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' },
+      )
+      .finished.then(quitar, quitar);
   }
 
   function validar() {
@@ -161,7 +186,7 @@ export default function CotizacionEditor() {
           })),
         },
       });
-      navegar(`/cotizaciones/${guardada.id}`, { replace: true });
+      navegar(`/cotizaciones/${guardada.id}`, { replace: true, viewTransition: true });
     } catch (err) {
       setErrores(err.campos || {});
       setMensaje(err.message);
@@ -169,7 +194,8 @@ export default function CotizacionEditor() {
     }
   }
 
-  if (carga.cargando) return <Cargando />;
+  if (esqueleto) return <EsqueletoFormulario campos={4} />;
+  if (carga.cargando) return null; // cargas rápidas: sin parpadeo de skeleton
   if (carga.error) return <ErrorCarga error={carga.error} />;
   if (carga.bloqueada) {
     const c = carga.bloqueada;
@@ -180,7 +206,7 @@ export default function CotizacionEditor() {
           <EstadoBadge estado={c.estado} />
         </div>
         <Vacio texto="Solo se pueden editar cotizaciones en borrador. Si está enviada, primero regrésala a borrador desde el detalle.">
-          <Link to={`/cotizaciones/${c.id}`} className="boton boton-secundario">
+          <Link viewTransition to={`/cotizaciones/${c.id}`} className="boton boton-secundario">
             Ver detalle
           </Link>
         </Vacio>
@@ -200,7 +226,7 @@ export default function CotizacionEditor() {
           <legend>Cliente</legend>
           {clientes.length === 0 ? (
             <Vacio texto="Primero registra un cliente.">
-              <Link to="/clientes/nuevo" className="boton boton-secundario">
+              <Link viewTransition to="/clientes/nuevo" className="boton boton-secundario">
                 + Nuevo cliente
               </Link>
             </Vacio>
@@ -227,7 +253,7 @@ export default function CotizacionEditor() {
           {partidas.length > 0 && (
             <ol className="partidas">
               {partidas.map((p, i) => (
-                <li key={p.clave} className="partida">
+                <li key={p.clave} className="partida" data-clave={p.clave}>
                   <div className="partida-encabezado">
                     <span className="partida-numero">Partida {i + 1}</span>
                     <button type="button" className="boton-quitar" onClick={() => quitarPartida(p.clave)} aria-label={`Quitar partida ${i + 1}`}>
@@ -251,7 +277,7 @@ export default function CotizacionEditor() {
                     </Campo>
                   </div>
                   <p className="partida-importe">
-                    Importe <strong>{dinero(totales.importes[i])}</strong>
+                    Importe <strong><Monto centavos={totales.importes[i]} /></strong>
                   </p>
                 </li>
               ))}
@@ -295,21 +321,21 @@ export default function CotizacionEditor() {
           <dl className="totales">
             <div>
               <dt>Subtotal</dt>
-              <dd>{dinero(totales.subtotal)}</dd>
+              <dd><Monto centavos={totales.subtotal} /></dd>
             </div>
             {totales.descuento > 0 && (
               <div>
                 <dt>Descuento ({leerEntero(descuento, 0, 100)} %)</dt>
-                <dd>-{dinero(totales.descuento)}</dd>
+                <dd>-<Monto centavos={totales.descuento} /></dd>
               </div>
             )}
             <div>
               <dt>IVA 16 %</dt>
-              <dd>{dinero(totales.iva)}</dd>
+              <dd><Monto centavos={totales.iva} /></dd>
             </div>
             <div className="totales-total">
               <dt>Total</dt>
-              <dd>{dinero(totales.total)}</dd>
+              <dd><Monto centavos={totales.total} /></dd>
             </div>
           </dl>
         </fieldset>
@@ -320,7 +346,7 @@ export default function CotizacionEditor() {
           </p>
         )}
 
-        <Link to={esEdicion ? `/cotizaciones/${id}` : '/cotizaciones'} className="boton boton-secundario">
+        <Link viewTransition to={esEdicion ? `/cotizaciones/${id}` : '/cotizaciones'} className="boton boton-secundario">
           Cancelar
         </Link>
       </form>
@@ -329,7 +355,7 @@ export default function CotizacionEditor() {
       <div className="barra-total">
         <div>
           <span className="barra-total-etiqueta">Total con IVA</span>
-          <strong className="barra-total-monto">{dinero(totales.total)}</strong>
+          <strong className="barra-total-monto"><Monto centavos={totales.total} /></strong>
         </div>
         <button type="submit" form="form-cotizacion" className="boton boton-primario" disabled={guardando}>
           {guardando ? 'Guardando…' : 'Guardar'}

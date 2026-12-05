@@ -1,0 +1,19 @@
+{
+    "borde_fuerza":  3,
+    "relleno":  0.45,
+    "ancho":  1600,
+    "salida":  "salida/no-usado.png",
+    "pintura":  "#2A2D31",
+    "camara":  "bajo",
+    "clave":  0.62,
+    "explosion":  0,
+    "alto":  1000,
+    "ambiente_fuerza":  0.15,
+    "muestras":  96,
+    "look":  "AgX - High Contrast",
+    "borde":  "#FF9152",
+    "ambiente":  "#0E0D0C",
+    "secuencia":  64,
+    "carpeta":  "salida/secuencia",
+    "camara_inicio":  "bajo"
+}
