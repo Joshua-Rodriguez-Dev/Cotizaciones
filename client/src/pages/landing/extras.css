@@ -94,22 +94,39 @@
   transform-origin: 50% 100%;
 }
 
-/* ── Pila de tarjetas ──────────────────────────────── */
+/* ── Tarjetas: fila que se desliza en celular, cuadrícula en escritorio ── */
 .l-pila {
   max-width: var(--ancho);
   margin: 0 auto;
-  padding: 72px 16px 96px;
+  padding: 56px 0 64px;
 }
 
 .l-pila-intro {
   max-width: 56rem;
-  margin-bottom: 48px;
+  margin-bottom: 8px;
+  padding: 0 16px;
+}
+
+.landing .l-pila-intro .l-titular {
+  font-size: clamp(2.8rem, 8vw, 6.4rem);
 }
 
 .landing .l-pila-lista {
-  display: grid;
-  gap: 24px;
+  display: flex;
+  gap: 14px;
   margin: 0;
+  padding: 28px 16px 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 16px;
+  scrollbar-width: none;
+}
+
+.l-ficha-hueco {
+  display: grid;
+  flex: 0 0 min(84%, 380px);
+  scroll-snap-align: start;
 }
 
 .l-ficha {
@@ -117,14 +134,13 @@
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   gap: 18px;
-  height: 640px;
-  padding: 28px 24px 0;
+  height: 520px;
+  padding: 26px 22px 0;
   overflow: hidden;
   border-radius: 22px;
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 12%),
-    0 -18px 50px rgb(0 0 0 / 45%);
-  transform-origin: 50% 0;
+    0 14px 36px rgb(0 0 0 / 40%);
 }
 
 .l-ficha-servicios {
@@ -192,33 +208,6 @@
   border-radius: 24px;
 }
 
-/* Pegadas una sobre otra mientras se hace scroll */
-.l-anim .l-ficha-hueco {
-  position: sticky;
-  top: 76px;
-  height: min(660px, calc(100svh - 108px));
-}
-
-.l-anim .l-ficha-hueco:nth-child(2) {
-  top: 88px;
-}
-
-.l-anim .l-ficha-hueco:nth-child(3) {
-  top: 100px;
-}
-
-.l-anim .l-ficha-hueco:nth-child(4) {
-  top: 112px;
-}
-
-.l-anim .l-ficha {
-  height: 100%;
-}
-
-.l-anim .l-pila-lista {
-  gap: 14vh;
-}
-
 /* ── Piso del taller en perspectiva (cierre) ───────── */
 .l-cierre-zona {
   position: relative;
@@ -246,22 +235,11 @@
   transform-origin: 50% 100%;
 }
 
-/* ── La placa sube como un panel y cubre la tablilla ─ */
+/* ── Panel de la placa de datos ────────────────────── */
 .l-taller {
-  z-index: 2;
   border-radius: 28px 28px 0 0;
   background: linear-gradient(#2b2620, var(--carbon) 85%);
-  box-shadow:
-    inset 0 1px 0 rgb(216 137 79 / 55%),
-    0 -30px 70px rgb(0 0 0 / 60%);
-}
-
-.l-anim .l-tablilla {
-  height: 420vh; /* los últimos 100vh quedan debajo del panel */
-}
-
-.l-anim .l-taller {
-  margin-top: -100svh;
+  box-shadow: inset 0 1px 0 rgb(216 137 79 / 55%);
 }
 
 .landing .l-cierre .l-titular {
@@ -301,27 +279,31 @@
   }
 
   .l-pila {
-    padding: 120px 40px 140px;
+    padding: 88px 40px 96px;
+  }
+
+  .l-pila-intro {
+    padding: 0;
+  }
+
+  .landing .l-pila-lista {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    padding: 32px 0 0;
+    overflow: visible;
   }
 
   .l-ficha {
-    grid-template-rows: minmax(0, 1fr);
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 40px;
-    padding: 56px 56px 0;
+    height: 540px;
+    padding: 36px 36px 0;
   }
 
-  .l-ficha-texto {
-    align-content: center;
-    padding-bottom: 56px;
-  }
-
-  .l-ficha-texto p {
-    font-size: 1.15rem;
+  .landing .l-ficha h3 {
+    font-size: clamp(2.1rem, 3.2vw, 3.2rem);
   }
 
   .l-ficha-equipo {
-    top: 0;
-    width: min(300px, 70%);
+    top: 4px;
   }
 }

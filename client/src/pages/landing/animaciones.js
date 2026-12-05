@@ -1,11 +1,10 @@
-// Animaciones de la landing "Taller de noche" (chunk aparte: GSAP + ScrollTrigger + Lenis).
+// Animaciones de la landing "Taller de noche" (chunk aparte: GSAP + ScrollTrigger).
 // Solo se importa si NO se pidió reducir movimiento; sin este módulo la landing es estática y completa.
 //
-// El motor es una secuencia de cuadros renderizados en Blender (secuencia.js). El scroll del
-// escenario elige el cuadro: el motor se despieza y las cotas siguen a cada pieza real.
+// El scroll es el nativo y ninguna sección se queda fija: cada secuencia renderizada en Blender
+// (secuencia.js) avanza mientras su sección sube por la pantalla.
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import Lenis from 'lenis';
 import { crearSecuencia, rutasCuadros, elegirVariante, TAMANOS } from './secuencia.js';
 import datos from './motor-puntos.json';
 import { iniciarTransiciones } from './transiciones.js';
@@ -16,10 +15,11 @@ ScrollTrigger.config({ ignoreMobileResize: true });
 
 const DURACION_MAX_INTRO = 2; // segundos (requisito: ≤ 2 s)
 
-// Avance del escenario (0..1) en el que aparece cada cota. La caja va al final: a mitad del recorrido\n// la cámara se acerca y la caja queda pegada al borde de arriba.
 // Avance de la tablilla (0..1) en el que cae cada sello (igual que en taller_blender.py)
 const SELLO = { borrador: 0.32, enviada: 0.56, aceptada: 0.8 };
 
+// Avance del despiece (0..1) en el que aparece cada cota. La caja va al final: a mitad del recorrido
+// la cámara se acerca y la caja queda pegada al borde de arriba.
 const APARICION = { rodamiento: 0.42, estator: 0.5, rotor: 0.58, ventilador: 0.66, caja: 0.74 };
 
 // Dónde va la etiqueta de cada pieza respecto a su punto (px a 1440 de ancho), elegido para caer en
@@ -40,25 +40,21 @@ export function iniciarAnimaciones({ raiz, conIntro, inicioIntro = performance.n
   const destructores = [];
 
   // ── Secuencia del motor (tamaño de los cuadros según lo que dibuja el canvas)
-  const varianteMotor = elegirVariante('motor', Math.min(window.innerWidth, window.innerHeight * 1.6));
+  const lienzoMotor = q('.l-motor-lienzo');
+  const varianteMotor = elegirVariante('motor', Math.min(lienzoMotor.clientWidth, lienzoMotor.clientHeight * 1.6));
   const rutas = rutasCuadros(varianteMotor, datos.cuadros);
   const anchoMotor = TAMANOS.motor[varianteMotor];
   const altoMotor = (anchoMotor * datos.alto) / datos.ancho;
   let alCargarIntro = null;
   const secuencia = crearSecuencia({
-    canvas: q('.l-motor-lienzo'),
+    canvas: lienzoMotor,
     rutas,
     ancho: anchoMotor,
     alto: altoMotor,
     alCargar: (n, total) => alCargarIntro?.(n, total),
+    alDibujar: (i) => alMostrar(i), // las cotas siguen al cuadro que de verdad se ve
   });
-  let disparador = null;
-  // Al llegar el primer cuadro: ocultar la imagen fija y colocar todo según el scroll actual
-  // (puede no ser 0 si la página se recargó a la mitad).
-  secuencia.listo.then(() => {
-    raiz.classList.add('l-lienzo-listo');
-    alAvanzar(disparador?.progress ?? 0);
-  });
+  secuencia.listo.then(() => q('.l-despiece').classList.add('l-cargada'));
 
   const cotas = qa('.l-cota').map((li) => ({
     pieza: li.dataset.pieza,
@@ -69,16 +65,13 @@ export function iniciarAnimaciones({ raiz, conIntro, inicioIntro = performance.n
   for (const { pieza, texto } of cotas) texto.classList.add(`l-cota-${DISPOSICION[pieza].h}`);
   const marcas = qa('[data-pieza]');
   let ultimoCuadro = 0;
-  // Tamaños de las etiquetas y límites (encabezado arriba, titular de cierre abajo): se miden
-  // solo al iniciar y al redimensionar, nunca en cada cuadro.
+  // Tamaños de las etiquetas y de la escena: se miden solo al iniciar y al redimensionar
   let medidas = null;
   function medir() {
-    const fijo = q('.l-escenario-fijo');
-    const cierre = q('.l-escenario-cierre');
+    const escena = q('.l-despiece-escena');
     medidas = {
-      ancho: fijo.clientWidth,
-      arriba: (document.querySelector('.l-encabezado')?.offsetHeight ?? 64) + 12,
-      abajo: (cierre && cierre.offsetHeight ? cierre.offsetTop : fijo.clientHeight) - 16,
+      ancho: escena.clientWidth,
+      alto: escena.clientHeight,
       textos: cotas.map(({ texto }) => [texto.offsetWidth, texto.offsetHeight]),
     };
   }
@@ -92,11 +85,11 @@ export function iniciarAnimaciones({ raiz, conIntro, inicioIntro = performance.n
       const [w, alto] = medidas.textos[n];
       const ax = x + dx * escala;
       const ay = y + dy * escala;
-      // Caja de la etiqueta, recorrida para no salirse ni tapar el encabezado o el titular de cierre
+      // Caja de la etiqueta, recorrida para no salirse de la escena
       let izq = h === 'der' ? ax - w : ax;
       let arriba = v === 'abajo' ? ay - alto : v === 'centro' ? ay - alto / 2 : ay;
       izq = Math.min(Math.max(izq, 16), medidas.ancho - 16 - w);
-      arriba = Math.min(Math.max(arriba, medidas.arriba), medidas.abajo - alto);
+      arriba = Math.min(Math.max(arriba, 8), medidas.alto - 8 - alto);
       const lx = h === 'der' ? izq + w : izq;
       const ly = Math.min(Math.max(ay, arriba), arriba + alto);
       punto.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
@@ -107,18 +100,16 @@ export function iniciarAnimaciones({ raiz, conIntro, inicioIntro = performance.n
       linea.setAttribute('y2', ly.toFixed(1));
     });
   }
-  function alAvanzar(p) {
-    const indice = Math.round(p * (rutas.length - 1));
-    secuencia.mostrar(indice);
+  function alMostrar(indice) {
     ultimoCuadro = indice;
     colocarCotas(indice);
-    // La última pieza que apareció se resalta (en celular es la única etiqueta visible)
+    const p = indice / (rutas.length - 1);
+    // La última pieza que apareció se resalta
     const reciente = Object.keys(APARICION).filter((pieza) => p >= APARICION[pieza]).at(-1);
     for (const el of marcas) {
       el.classList.toggle('l-activa', p >= APARICION[el.dataset.pieza]);
       el.classList.toggle('l-reciente', el.dataset.pieza === reciente);
     }
-    q('.l-escenario-cierre')?.classList.toggle('l-activa', p >= 0.88);
   }
   const alRedimensionar = () => {
     medir();
@@ -127,74 +118,49 @@ export function iniciarAnimaciones({ raiz, conIntro, inicioIntro = performance.n
   document.fonts?.ready.then(alRedimensionar);
   window.addEventListener('resize', alRedimensionar);
 
-  // ── Scroll suave solo con mouse/trackpad (en táctil el scroll nativo es mejor)
-  let lenis = null;
-  const alTick = (t) => lenis?.raf(t * 1000);
-  if (window.matchMedia('(pointer: fine)').matches) {
-    lenis = new Lenis({ lerp: 0.12, smoothWheel: true });
-    lenis.on('scroll', ScrollTrigger.update);
-    gsap.ticker.add(alTick);
-    gsap.ticker.lagSmoothing(0);
-  }
-
   const ctx = gsap.context(() => {
     // Estado inicial del hero (el titular ya está pintado en gris: cuenta para el LCP)
     // El desenfoque solo en pantallas grandes: en celular cuesta cuadros
     gsap.set('.l-palabra', { filter: ancho() ? 'blur(8px)' : 'none', color: '#5d564d', y: 18 });
     gsap.set(['.l-bajada', '.l-hero .l-cta'], { opacity: 0, y: 16 });
 
-    // ── Escenario: el scroll recorre la secuencia completa
-    disparador = ScrollTrigger.create({
-      trigger: '.l-escenario',
-      start: 'top top',
-      end: 'bottom bottom',
-      scrub: true,
-      onUpdate: ({ progress }) => alAvanzar(progress),
-    });
-
-    // El texto del hero se va al empezar el despiece
-    gsap.to('.l-hero-texto', {
-      opacity: 0,
-      y: -70,
-      ease: 'none',
-      scrollTrigger: { trigger: '.l-escenario', start: 'top top', end: '14% top', scrub: true },
-    });
-
-    // En escritorio el motor arranca a la derecha (junto al titular) y se centra al abrirse
-    if (ancho()) {
-      gsap.fromTo(
-        '.l-motor-lienzo',
-        { xPercent: 16 },
-        {
-          xPercent: 0,
-          ease: 'none',
-          scrollTrigger: { trigger: '.l-escenario', start: 'top top', end: '32% top', scrub: true },
-        },
-      );
-    }
-
-    // La pared del taller se aleja y se oscurece mientras el motor se despieza (las cotas se leen mejor)
+    // La pared del taller se acerca y se oscurece mientras la portada se va
     gsap.to('.l-fondo', {
-      scale: 1.1,
-      opacity: 0.35,
+      scale: 1.12,
+      opacity: 0.4,
       ease: 'none',
-      scrollTrigger: { trigger: '.l-escenario', start: 'top top', end: '60% top', scrub: true },
+      scrollTrigger: { trigger: '.l-escenario', start: 'top top', end: 'bottom top', scrub: true },
     });
 
-    // ── Tablilla: la secuencia avanza con el scroll; el texto pasa del PDF a los estados
-    const tablilla = reproductor({ seccion: '.l-tablilla', objeto: 'tablilla', total: 72, aspecto: 1 });
-    const sellos = qa('.l-sello');
+    // ── Despiece: el motor se abre mientras su escena sube hasta el centro de la pantalla
+    ScrollTrigger.create({
+      trigger: '.l-despiece-escena',
+      start: 'top 80%',
+      end: 'center 42%',
+      scrub: true,
+      onUpdate: ({ progress }) => secuencia.mostrar(progress * (rutas.length - 1)),
+      onRefresh: ({ progress }) => secuencia.mostrar(progress * (rutas.length - 1)),
+    });
+
+    // ── Tablilla: la hoja recibe los sellos mientras sube por la pantalla
+    const tablilla = reproductor({
+      seccion: '.l-tablilla',
+      objeto: 'tablilla',
+      total: 72,
+      aspecto: 1,
+      alDibujar: (i) => {
+        for (const li of qa('.l-sello')) li.classList.toggle('l-activa', i / 71 >= SELLO[li.dataset.estado]);
+      },
+    });
     if (tablilla) {
+      const avanzar = ({ progress }) => tablilla.mostrar(progress * 71);
       ScrollTrigger.create({
-        trigger: '.l-tablilla',
-        start: 'top top',
-        end: 'bottom 200%', // un viewport antes del final: ahí empieza a subir el panel
+        trigger: '.l-tablilla-imagen',
+        start: 'top 75%',
+        end: 'center 40%',
         scrub: true,
-        onUpdate: ({ progress: p }) => {
-          tablilla.mostrar(p * 71);
-          tablilla.el.classList.toggle('l-fase-2', p >= 0.2);
-          for (const li of sellos) li.classList.toggle('l-activa', p >= SELLO[li.dataset.estado]);
-        },
+        onUpdate: avanzar,
+        onRefresh: avanzar,
       });
     }
 
@@ -211,22 +177,24 @@ export function iniciarAnimaciones({ raiz, conIntro, inicioIntro = performance.n
     }
 
     // ── Cierre: el motor se vuelve a armar (mismos cuadros del escenario, al revés)
-    const cierre = reproductor({ seccion: '.l-cierre', objeto: 'motor', total: datos.cuadros, aspecto: 1.6, variante: varianteMotor });
+    // Recorre mucho en poco scroll: con la mitad de los cuadros se ve igual y decodifica la mitad
+    const cierre = reproductor({ seccion: '.l-cierre', objeto: 'motor', total: datos.cuadros, aspecto: 1.6, variante: varianteMotor, cada: 2 });
+    const ultimoCierre = Math.ceil((datos.cuadros - 1) / 2);
     if (cierre) {
-      cierre.mostrar(datos.cuadros - 1);
+      cierre.mostrar(ultimoCierre);
       ScrollTrigger.create({
         trigger: '.l-cierre',
         start: 'top 90%',
         end: 'center 55%',
         scrub: true,
-        onUpdate: ({ progress }) => cierre.mostrar((1 - progress) * (datos.cuadros - 1)),
+        onUpdate: ({ progress }) => cierre.mostrar((1 - progress) * ultimoCierre),
       });
     }
     destructores.push(iniciarTransiciones(raiz));
   }, raiz);
 
   // Reproductor que descarga sus cuadros solo cuando su sección está a ~2 pantallas de distancia
-  function reproductor({ seccion, objeto, total, aspecto, ajuste, variante: fija }) {
+  function reproductor({ seccion, objeto, total, aspecto, ajuste, variante: fija, alDibujar, cada = 1 }) {
     const el = q(seccion);
     const canvas = el?.querySelector('canvas');
     if (!canvas) return null;
@@ -237,7 +205,7 @@ export function iniciarAnimaciones({ raiz, conIntro, inicioIntro = performance.n
     let pendiente = 0;
     const crear = () => {
       if (sec) return;
-      sec = crearSecuencia({ canvas, rutas: rutasCuadros(variante, total, objeto), ancho: an, alto: an / aspecto, ajuste });
+      sec = crearSecuencia({ canvas, rutas: rutasCuadros(variante, total, objeto).filter((_, i) => i % cada === 0 || i === total - 1), ancho: an, alto: an / aspecto, ajuste, alDibujar });
       sec.listo.then(() => el.classList.add('l-cargada'));
       sec.mostrar(pendiente);
       destructores.push(() => sec.destruir());
@@ -306,10 +274,6 @@ export function iniciarAnimaciones({ raiz, conIntro, inicioIntro = performance.n
       secuencia.destruir();
       destructores.forEach((fn) => fn());
       ctx.revert();
-      if (lenis) {
-        gsap.ticker.remove(alTick);
-        lenis.destroy();
-      }
     },
   };
 }

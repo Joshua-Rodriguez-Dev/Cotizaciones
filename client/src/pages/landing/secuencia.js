@@ -5,10 +5,12 @@
 //  · se descargan los WebP comprimidos y solo se decodifica una VENTANA de cuadros alrededor
 //    del actual (createImageBitmap, fuera del hilo principal); los demás se liberan;
 //  · lejos de la pantalla se libera toda la ventana;
+//  · si el scroll salta (rueda del mouse, deslizada rápida) el cuadro alcanza al pedido en
+//    pasos cortos en vez de brincar;
 //  · el tamaño descargado (m, d, x) depende de los píxeles que de verdad dibuja el canvas.
 //
-// crearSecuencia({ canvas, rutas, ancho, alto, alCargar, ajuste }) devuelve:
-//   mostrar(indice)          dibuja ese cuadro (o el más cercano ya decodificado)
+// crearSecuencia({ canvas, rutas, ancho, alto, alCargar, alDibujar, ajuste }) devuelve:
+//   mostrar(indice)          avanza hasta ese cuadro (dibuja el más cercano ya decodificado)
 //   aPantalla([nx, ny])      punto normalizado del render → px CSS dentro del canvas
 //   listo                    promesa: el primer cuadro ya se dibujó
 //   destruir()
@@ -62,14 +64,18 @@ function ordenDeCarga(total) {
 }
 
 const MEMORIA_MAX = 110 * 1024 * 1024; // cuadros decodificados por secuencia
+const SUAVIZADO_MS = 90; // constante de tiempo con la que el cuadro alcanza al pedido
 
-export function crearSecuencia({ canvas, rutas, ancho, alto, alCargar, ajuste = 'contener' }) {
+export function crearSecuencia({ canvas, rutas, ancho, alto, alCargar, alDibujar, ajuste = 'contener' }) {
   const ctx = canvas.getContext('2d');
   const blobs = new Array(rutas.length);
   const cuadros = new Map(); // índice → ImageBitmap
   const decodificando = new Set();
   let cargados = 0;
   let pedido = 0;
+  let objetivo = 0;
+  let posicion = null; // null: aún no se pidió nada
+  let animando = 0;
   let sentido = 1;
   let dibujado = -1;
   let anchoDecodificado = 0;
@@ -92,7 +98,7 @@ export function crearSecuencia({ canvas, rutas, ancho, alto, alCargar, ajuste = 
   }
 
   function cuantos() {
-    const w = anchoDecodificado < ancho * 0.75 ? anchoDecodificado : ancho;
+    const w = anchoDecodificado < ancho * 0.6 ? anchoDecodificado : ancho;
     const bytes = w * ((w * alto) / ancho) * 4;
     return Math.max(8, Math.min(36, Math.floor(MEMORIA_MAX / (bytes || 1))));
   }
@@ -127,7 +133,7 @@ export function crearSecuencia({ canvas, rutas, ancho, alto, alCargar, ajuste = 
       decodificando.add(i);
       const anchoPedido = anchoDecodificado;
       // Reescalar al decodificar cuesta CPU: solo vale la pena si ahorra bastante memoria
-      const opciones = anchoPedido < ancho * 0.75 ? { resizeWidth: anchoPedido, resizeQuality: 'medium' } : undefined;
+      const opciones = anchoPedido < ancho * 0.6 ? { resizeWidth: anchoPedido, resizeQuality: 'medium' } : undefined;
       createImageBitmap(blobs[i], opciones)
         .then((cuadro) => {
           decodificando.delete(i);
@@ -150,7 +156,27 @@ export function crearSecuencia({ canvas, rutas, ancho, alto, alCargar, ajuste = 
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(cuadros.get(mejor), g.x, g.y, g.w, g.h);
     dibujado = mejor;
+    alDibujar?.(mejor);
     avisarListo(); // la primera vez resuelve `listo`; las siguientes no hacen nada
+  }
+
+  function ir(indice) {
+    if (indice !== pedido) sentido = indice > pedido ? 1 : -1;
+    pedido = indice;
+    dibujar();
+    decodificar();
+  }
+
+  // Alcanza al objetivo poco a poco (independiente de la tasa de refresco)
+  function animar(antes) {
+    animando = requestAnimationFrame((ahora) => {
+      const paso = 1 - Math.exp(-Math.min(ahora - antes, 64) / SUAVIZADO_MS);
+      posicion += (objetivo - posicion) * paso;
+      if (Math.abs(objetivo - posicion) < 0.5) posicion = objetivo;
+      ir(Math.round(posicion));
+      if (posicion === objetivo) animando = 0;
+      else animar(ahora);
+    });
   }
 
   function ajustar() {
@@ -206,11 +232,12 @@ export function crearSecuencia({ canvas, rutas, ancho, alto, alCargar, ajuste = 
   return {
     listo,
     mostrar(indice) {
-      const nuevo = Math.max(0, Math.min(rutas.length - 1, Math.round(indice)));
-      if (nuevo !== pedido) sentido = nuevo > pedido ? 1 : -1;
-      pedido = nuevo;
-      dibujar();
-      decodificar();
+      objetivo = Math.max(0, Math.min(rutas.length - 1, Math.round(indice)));
+      // La primera vez, o lejos de la pantalla, no hay nada que suavizar
+      if (posicion === null || !cerca) {
+        posicion = objetivo;
+        ir(objetivo);
+      } else if (!animando && posicion !== objetivo) animar(performance.now());
     },
     aPantalla([nx, ny]) {
       const g = geometria();
@@ -219,6 +246,7 @@ export function crearSecuencia({ canvas, rutas, ancho, alto, alCargar, ajuste = 
     },
     destruir() {
       cancelado = true;
+      cancelAnimationFrame(animando);
       observadorTamano.disconnect();
       observadorCerca.disconnect();
       liberar();
