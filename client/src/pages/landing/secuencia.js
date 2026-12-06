@@ -7,10 +7,12 @@
 //  · lejos de la pantalla se libera toda la ventana;
 //  · entre dos cuadros se dibuja la mezcla de ambos según la fracción del scroll, así el
 //    movimiento no avanza a saltos; al detenerse se asienta en un cuadro entero (nítido);
+//  · la posición persigue al scroll con un resorte sin rebote: cada muesca de la rueda llega
+//    de golpe, y sin esto la animación acelera y casi se detiene en cada una;
 //  · el tamaño descargado (m, d, x) depende de los píxeles que de verdad dibuja el canvas.
 //
 // crearSecuencia({ canvas, rutas, ancho, alto, alCargar, ajuste }) devuelve:
-//   mostrar(posicion)        posición con decimales: mezcla los cuadros vecinos ya decodificados
+//   mostrar(posicion)        posición pedida (con decimales); el canvas la alcanza suavemente
 //   alDibujar(posicion)      avisa qué posición quedó dibujada
 //   aPantalla([nx, ny])      punto normalizado del render → px CSS dentro del canvas
 //   listo                    promesa: el primer cuadro ya se dibujó
@@ -67,6 +69,7 @@ function esqueleto(total) {
 }
 
 const MEMORIA_MAX = 110 * 1024 * 1024; // cuadros decodificados por secuencia
+const RIGIDEZ = 14; // del resorte (1/s): más alto sigue más pegado al scroll, más bajo suaviza más
 
 // capa: dibujo encima de cada cuadro que depende de la posición exacta (el sello de la tablilla)
 export function crearSecuencia({ canvas, rutas, ancho, alto, alCargar, alDibujar, capa, ajuste = 'contener' }) {
@@ -77,8 +80,13 @@ export function crearSecuencia({ canvas, rutas, ancho, alto, alCargar, alDibujar
   let cargados = 0;
   let pedido = 0; // cuadro entero más cercano: centro de la ventana
   let posicion = 0; // con decimales
+  let entrada = 0; // última posición pedida por el scroll
+  let objetivo = 0; // hacia dónde va el resorte
+  let velocidad = 0; // cuadros por segundo
+  let rumbo = 1; // hacia dónde se movió el scroll la última vez
+  let reloj = 0;
+  let animando = 0;
   let reposo = 0;
-  let asentando = 0;
   let sentido = 1;
   let dibujado = ''; // cuadro y mezcla que hay en el canvas
   let anchoDecodificado = 0;
@@ -211,25 +219,43 @@ export function crearSecuencia({ canvas, rutas, ancho, alto, alCargar, alDibujar
     decodificar();
   }
 
-  // Sin scroll por un momento: terminar en un cuadro entero para que no se vea doble
-  function asentar() {
-    const meta = Math.round(posicion);
-    const paso = () => {
-      const falta = meta - posicion;
-      if (Math.abs(falta) < 0.05) {
-        asentando = 0;
-        ir(meta);
-        return;
-      }
-      ir(posicion + falta * 0.2);
-      asentando = requestAnimationFrame(paso);
-    };
-    asentando = requestAnimationFrame(paso);
+  // Resorte amortiguado sin rebote: la velocidad cambia de forma continua
+  function avanzar(ahora) {
+    const dt = Math.min(Math.max((ahora - reloj) / 1000, 0), 0.05);
+    reloj = ahora;
+    const x = posicion - objetivo;
+    const freno = Math.exp(-RIGIDEZ * dt);
+    const empuje = (velocidad + RIGIDEZ * x) * dt;
+    velocidad = (velocidad - RIGIDEZ * empuje) * freno;
+    const resto = (x + empuje) * freno;
+    if (Math.abs(resto) < 0.01 && Math.abs(velocidad) < 0.2) {
+      animando = 0;
+      velocidad = 0;
+      ir(objetivo);
+      return;
+    }
+    ir(objetivo + resto);
+    animando = requestAnimationFrame(avanzar);
   }
 
-  function detenerAsentado() {
+  function animar() {
+    if (animando) return;
+    reloj = performance.now();
+    animando = requestAnimationFrame(avanzar);
+  }
+
+  // Sin scroll por un momento: terminar en un cuadro entero para que no se vea doble.
+  // Siempre hacia adelante en el sentido que se llevaba, para que nunca dé un tironcito atrás.
+  function asentar() {
+    const entero = rumbo > 0 ? Math.ceil(entrada - 0.05) : Math.floor(entrada + 0.05);
+    objetivo = Math.max(0, Math.min(rutas.length - 1, entero));
+    animar();
+  }
+
+  function detener() {
     clearTimeout(reposo);
-    cancelAnimationFrame(asentando);
+    cancelAnimationFrame(animando);
+    animando = 0;
   }
 
   function ajustar() {
@@ -304,10 +330,24 @@ export function crearSecuencia({ canvas, rutas, ancho, alto, alCargar, alDibujar
     listo,
     mostrar(indice) {
       const nueva = Math.max(0, Math.min(rutas.length - 1, indice));
-      if (nueva === posicion) return decodificar();
-      detenerAsentado();
-      ir(nueva);
-      // con capa no se asienta: la capa daría un brinco; sus cuadros casi no cambian entre sí
+      if (nueva === entrada) return decodificar();
+      rumbo = nueva > entrada ? 1 : -1;
+      entrada = nueva;
+      clearTimeout(reposo);
+      if (!cerca || !dibujado) {
+        // Fuera de pantalla o antes del primer dibujo no hay nada que suavizar
+        cancelAnimationFrame(animando);
+        animando = 0;
+        velocidad = 0;
+        objetivo = nueva;
+        ir(nueva);
+      } else {
+        // Si al asentar quedó un poco adelante, esperar a que el scroll lo alcance (sin retroceder)
+        const adelante = (posicion - nueva) * rumbo;
+        objetivo = !animando && adelante > 0 && adelante <= 1.05 ? posicion : nueva;
+        animar();
+      }
+      // con capa no se asienta: sus cuadros casi no cambian entre sí
       if (!capa) reposo = setTimeout(asentar, 160);
     },
     aPantalla([nx, ny]) {
@@ -317,7 +357,7 @@ export function crearSecuencia({ canvas, rutas, ancho, alto, alCargar, alDibujar
     },
     destruir() {
       cancelado = true;
-      detenerAsentado();
+      detener();
       observadorTamano.disconnect();
       observadorCerca.disconnect();
       liberar();

@@ -132,6 +132,9 @@ export function iniciarAnimaciones({ raiz, conIntro, inicioIntro = performance.n
       el.classList.toggle('l-reciente', el.dataset.pieza === reciente);
     }
     q('.l-escenario-cierre')?.classList.toggle('l-activa', p >= 0.88);
+    // La pared se oscurece al empezar el despiece (las cotas se leen mejor). Es un solo fundido:
+    // animarla en cada cuadro del scroll hacía perder cuadros en gráficas integradas.
+    q('.l-fondo')?.classList.toggle('l-tenue', p >= 0.2);
   }
   const alRedimensionar = () => {
     medir();
@@ -185,14 +188,6 @@ export function iniciarAnimaciones({ raiz, conIntro, inicioIntro = performance.n
         },
       );
     }
-
-    // La pared del taller se aleja y se oscurece mientras el motor se despieza (las cotas se leen mejor)
-    gsap.to('.l-fondo', {
-      scale: 1.1,
-      opacity: 0.35,
-      ease: 'none',
-      scrollTrigger: { trigger: '.l-escenario', start: 'top top', end: '60% top', scrub: true },
-    });
 
     // ── Tablilla: la secuencia avanza con el scroll; el texto pasa del PDF a los estados
     const tablilla = reproductor({ seccion: '.l-tablilla', objeto: 'tablilla', total: 72, aspecto: 1, capa: crearCapaSello });

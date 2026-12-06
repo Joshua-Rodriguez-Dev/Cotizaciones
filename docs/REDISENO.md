@@ -286,3 +286,9 @@ Si apruebas sin comentarios, aplico la recomendación de cada una.
 | D6 | Alcance | **5 bloques (15 h)** · 4 bloques con recortes | **5 bloques** | El 3D y el scroll merecen su propio bloque cada uno; los recortes de §7 quedan como plan B |
 | D7 | Titular del hero | "COTIZA EN SEGUNDOS." · otro que propongas | El propuesto, o dime el tuyo | Corto e imponente, y dice exactamente qué hace la app |
 | D8 | Revisión de avances | Local + celular por Wi-Fi y fusión al final · previsualización pública por rama (Vercel) | **Local + Wi-Fi** | Pages solo publica una rama; Vercel agregaría otra cuenta y configuración |
+
+## Tirones pequeños (medidos en Chrome con ventana, 165 Hz, gráfica integrada)
+
+- Cada muesca de la rueda llegaba como un golpe: el motor avanzaba hasta 10 veces más rápido al principio de cada una que al final. Ahora `secuencia.js` persigue la posición pedida con un resorte sin rebote (`RIGIDEZ`), y al asentarse en un cuadro entero nunca retrocede.
+- La pared de fondo del motor se escalaba y se desvanecía en cada cuadro del scroll y hacía perder cuadros. Ahora es un solo fundido (`.l-fondo.l-tenue`) al empezar el despiece, sin acercamiento.
+- Sigue habiendo algún cuadro perdido en la tablilla y en la entrada al taller; las mediciones ahí varían demasiado entre corridas para señalar una causa.

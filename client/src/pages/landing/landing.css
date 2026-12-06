@@ -683,6 +683,14 @@ html.l-sin-scroll {
   height: 100svh;
 }
 
+.l-anim .l-fondo {
+  transition: opacity 0.8s ease;
+}
+
+.l-anim .l-fondo.l-tenue {
+  opacity: 0.35;
+}
+
 .l-anim .l-motor-lienzo {
   display: block;
   will-change: transform;
